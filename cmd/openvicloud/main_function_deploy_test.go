@@ -35,7 +35,7 @@ func TestFunctionDeploy_NewFunction_CreatesItUploadsDeploysWaitsAndPrintsTheUrl(
 	zip := writeZip(t, []byte("PK-the-zip-bytes"))
 
 	err := h.run("function", "deploy", "web", "--zip", zip, "--runtime", "python3.15", "--handler", "main.handler",
-		"--memory", "256", "--timeout", "30", "--schedule", "*/5 * * * *", "--env", "MODE=prod", "--env", "FORMULA=a=b",
+		"--memory", "256", "--function-timeout", "30", "--schedule", "*/5 * * * *", "--env", "MODE=prod", "--env", "FORMULA=a=b",
 		"--secret", "DB_PASSWORD=db-password:3", "--secret", "API_TOKEN=api-token")
 
 	if err != nil {
@@ -222,7 +222,7 @@ func TestFunctionDeploy_NeverActive_StopsAtTheWaitTimeout(t *testing.T) {
 	h := newFnHarness(t)
 	h.fn.reads[helloFnId] = []map[string]any{fnState("Deploying", oldVersionId, newVersionId, nil)}
 
-	err := h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "python3.15", "--timeout-wait", "1m")
+	err := h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "python3.15", "--timeout", "1m")
 
 	if err == nil || !strings.Contains(err.Error(), "still Deploying after 1m0s") {
 		t.Fatalf("err = %v", err)
@@ -347,7 +347,7 @@ func TestFunctionDeploy_Refusals_HappenBeforeAnyRequest(t *testing.T) {
 		{"secret version empty", []string{"--zip", zip, "--runtime", "r", "--secret", "A=db:"}, "`latest` or a positive whole number"},
 		{"secret twice", []string{"--zip", zip, "--runtime", "r", "--secret", "A=db", "--secret", "A=other"}, "given twice"},
 		{"memory zero", []string{"--zip", zip, "--runtime", "r", "--memory", "0"}, "--memory"},
-		{"timeout zero", []string{"--zip", zip, "--runtime", "r", "--timeout", "0"}, "--timeout"},
+		{"function timeout zero", []string{"--zip", zip, "--runtime", "r", "--function-timeout", "0"}, "--function-timeout"},
 		{"no runtime", []string{"--zip", zip}, "runtime"},
 		{"no zip", []string{"--runtime", "r"}, "zip"},
 	}
@@ -536,5 +536,33 @@ func TestFunctionDeploy_DeployRefused_ExplainsTheCode(t *testing.T) {
 
 	if err == nil || !strings.Contains(err.Error(), "(FUNCTION_RUNTIME_NOT_USABLE)") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestFunctionDeploy_TimeoutIsTheWait_FunctionTimeoutIsTheFunctionsOwnSeconds(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+
+	err := h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "python3.15", "--timeout", "2m")
+
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	if got := jsonOf(h.fn.uploads[0].Config); got != `{"runtime":"python3.15"}` {
+		t.Fatalf("config = %s: --timeout is the wait, it must not set the function's seconds", got)
+	}
+	h = newFnHarness(t)
+	h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+	err = h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "python3.15", "--function-timeout", "45")
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	if got := jsonOf(h.fn.uploads[0].Config); got != `{"runtime":"python3.15","timeoutSeconds":45}` {
+		t.Fatalf("config = %s", got)
+	}
+	h = newFnHarness(t)
+	err = h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "python3.15", "--timeout-wait", "1m")
+	if err == nil || !strings.Contains(err.Error(), "unknown flag") {
+		t.Fatalf("err = %v: --timeout-wait is gone", err)
 	}
 }

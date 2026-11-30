@@ -247,6 +247,28 @@ func TestFunctionLogs_PrintsTheLinesAsTheApiSendsThem(t *testing.T) {
 	mustContain(t, "json", h.stdout.String(), `"message": "first line"`)
 }
 
+func TestFunctionLogs_ControlCharactersInALine_AreEscaped_OneRecordStaysOneLine(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.logs = []map[string]any{
+		{"time": "2026-11-29T10:00:02Z", "stream": "std\x1bout", "message": "a\x1b[31mred\x1b[0m\nforged 2026-11-29T10:00:03Z stdout line\r\x00\x7f\u0085\ttab"},
+	}
+
+	err := h.run("function", "logs", "hello")
+
+	if err != nil {
+		t.Fatalf("function logs: %v", err)
+	}
+	want := "2026-11-29T10:00:02Z std\\x1bout a\\x1b[31mred\\x1b[0m\\nforged 2026-11-29T10:00:03Z stdout line\\r\\x00\\x7f\\u0085\ttab\n"
+	if h.stdout.String() != want {
+		t.Fatalf("stdout = %q, want %q", h.stdout.String(), want)
+	}
+	err = h.run("function", "logs", "hello", "-o", "json")
+	if err != nil {
+		t.Fatalf("function logs -o json: %v", err)
+	}
+	mustContain(t, "json", h.stdout.String(), `\u001b[31mred`)
+}
+
 func TestFunctionLogs_Since_LengthOfTimeOrRfc3339_LimitIsSent(t *testing.T) {
 	now := time.Date(2026, 10, 10, 9, 0, 0, 0, time.UTC)
 	for since, want := range map[string]string{
@@ -272,7 +294,7 @@ func TestFunctionLogs_Since_LengthOfTimeOrRfc3339_LimitIsSent(t *testing.T) {
 
 func TestFunctionLogs_BadSinceOrLimit_SaysSo_AndSendsNoRequest(t *testing.T) {
 	for _, args := range [][]string{
-		{"--since", "yesterday"}, {"--since", "0m"}, {"--since", "5"}, {"--since", "-5m"}, {"--since", "5w"}, {"--since", ""},
+		{"--since", "yesterday"}, {"--since", "0m"}, {"--since", "5"}, {"--since", "-5m"}, {"--since", "5w"}, {"--since", ""}, {"--since", "2000000000d"}, {"--since", "8d"},
 		{"--limit", "0"}, {"--limit", "-3"},
 	} {
 		h := newFnHarness(t)

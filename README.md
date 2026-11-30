@@ -57,7 +57,11 @@ no browser login is needed then.
 
 `create`, `start`, `stop` and `delete` take `--wait` to return only once the request is done. `vm add-ssh-key` is the
 other way round: it waits by default (same `--timeout`), and `--no-wait` returns right after sending the request.
-Every command takes `-o json`. Names or ids are accepted wherever a VM, network, template, size or SSH key is
+The function commands wait like this: `function deploy` always waits until the function is Active (`--timeout` is how
+long; `--function-timeout` is the function's own seconds per call); `function key set` and `function key remove` wait
+by default (`--no-wait` to return at once, `--timeout`); `function delete` waits only with `--wait` (and `--timeout`).
+Commands that print a result take `-o json`; a command that only sends a request (such as `vm delete`,
+`function delete`, `function secret delete` or `function key remove`) prints a message on stderr instead. Names or ids are accepted wherever a VM, network, template, size or SSH key is
 chosen. `vm create --user-data <file>` sends that file's exact content as cloud-init user data (at most 32768 bytes
 of UTF-8).
 

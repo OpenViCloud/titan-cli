@@ -138,6 +138,8 @@ func TestFunctionKeySet_RedeployFails_FailsWithTheReason_ButTheKeyWasPrinted(t *
 	if err == nil || !strings.Contains(err.Error(), "the revision with the key never became ready") {
 		t.Fatalf("err = %v", err)
 	}
+	mustContain(t, "error", err.Error(), "the key change was not applied")
+	mustContain(t, "error", err.Error(), "keeps its previous key setting")
 	sent, _ := h.fn.lastWrite().Body["key"].(string)
 	if h.stdout.String() != sent+"\n" {
 		t.Fatalf("stdout = %q: the key was accepted, so it must have been printed before the wait", h.stdout.String())
@@ -156,6 +158,11 @@ func TestFunctionKeySet_EndsNotActive_Fails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "Inactive") {
 		t.Fatalf("err = %v", err)
 	}
+	mustContain(t, "error", err.Error(), "the key change was not applied")
+	sent, _ := h.fn.lastWrite().Body["key"].(string)
+	if h.stdout.String() != sent+"\n" {
+		t.Fatalf("stdout = %q: the key printed before the wait stays", h.stdout.String())
+	}
 }
 
 func TestFunctionKeySet_NeverActive_StopsAtTheTimeout(t *testing.T) {
@@ -166,6 +173,9 @@ func TestFunctionKeySet_NeverActive_StopsAtTheTimeout(t *testing.T) {
 
 	if err == nil || !strings.Contains(err.Error(), "still Deploying after 1m0s") {
 		t.Fatalf("err = %v", err)
+	}
+	if strings.Contains(err.Error(), "not applied") {
+		t.Fatalf("err = %v: a timeout leaves the request running, it must not claim the key was not applied", err)
 	}
 }
 
@@ -395,6 +405,8 @@ func TestFunctionKeyRemove_RedeployFails_FailsWithTheReason(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "the revision never became ready") {
 		t.Fatalf("err = %v", err)
 	}
+	mustContain(t, "error", err.Error(), "the key change was not applied")
+	mustContain(t, "error", err.Error(), "keeps its previous key setting")
 }
 
 func TestFunctionKeyRemove_NoWait_PollsNothing(t *testing.T) {

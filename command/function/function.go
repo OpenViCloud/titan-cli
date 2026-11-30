@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/spf13/cobra"
 
@@ -141,6 +143,9 @@ func newDelete(deps *command.Deps) *cobra.Command {
 	return remove
 }
 
+// logWindow is how far back the API keeps log lines (titan-ops features/ovc-function/design.md).
+const logWindow = 7 * 24 * time.Hour
+
 var sinceText = regexp.MustCompile(`^([0-9]+)([smhd])$`)
 
 // parseSince is the start of the log window: a length of time back from now (15m, 1h, 24h, 7d) or an RFC 3339
@@ -152,6 +157,10 @@ func parseSince(text string, now time.Time) (time.Time, error) {
 			return time.Time{}, fmt.Errorf("--since %q: use a length such as 15m, 1h, 24h or 7d, or an RFC 3339 time", text)
 		}
 		unit := map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour, "d": 24 * time.Hour}[match[2]]
+		// Checked in counts, so a huge count never reaches the multiplication, which would overflow a Duration.
+		if count > int64(logWindow/unit) {
+			return time.Time{}, fmt.Errorf("--since %q is further back than the 7 days the API keeps: use 7d or less", text)
+		}
 		return now.Add(-time.Duration(count) * unit), nil
 	}
 	at, err := time.Parse(time.RFC3339, text)
@@ -204,7 +213,7 @@ func newLogs(deps *command.Deps) *cobra.Command {
 				return deps.Printer.Object(nil, lines)
 			}
 			for _, line := range lines {
-				fmt.Fprintf(deps.Printer.Out, "%s %s %s\n", output.Time(line.Time), output.Text(line.Stream), output.Text(line.Message))
+				fmt.Fprintf(deps.Printer.Out, "%s %s %s\n", output.Time(line.Time), plainText(output.Text(line.Stream)), plainText(output.Text(line.Message)))
 			}
 			return nil
 		},
@@ -212,6 +221,30 @@ func newLogs(deps *command.Deps) *cobra.Command {
 	logs.Flags().StringVar(&since, "since", "", "only lines newer than this: a length such as 15m, 1h, 24h, 7d, or an RFC 3339 time (default: the API's window)")
 	logs.Flags().Int32Var(&limit, "limit", 0, "at most this many lines (default: the API's limit)")
 	return logs
+}
+
+// plainText makes text from a function safe to print on a terminal and one line long: a control character other than
+// tab (C0, DEL, C1) is shown as an escape instead of being sent to the terminal, so a line cannot move the cursor,
+// recolour the screen or forge a second record.
+func plainText(text string) string {
+	var out strings.Builder
+	for _, r := range text {
+		switch {
+		case r == '\n':
+			out.WriteString(`\n`)
+		case r == '\r':
+			out.WriteString(`\r`)
+		case r == '\t':
+			out.WriteRune(r)
+		case r < 0x80 && unicode.IsControl(r):
+			fmt.Fprintf(&out, `\x%02x`, r)
+		case unicode.IsControl(r):
+			fmt.Fprintf(&out, `\u%04x`, r)
+		default:
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
 }
 
 func newVersions(deps *command.Deps) *cobra.Command {
@@ -354,6 +387,16 @@ func (b failure) newFailure(f *api.FunctionQueryResult) (string, bool) {
 	return *f.RequestFailureReason, true
 }
 
+// endedError is a wait that ended because the function's request did not end where it was meant to: it failed, or the
+// function ended in another state. A timeout, or a read that failed, is not one: the request may still be running.
+type endedError struct{ message string }
+
+func (e *endedError) Error() string { return e.message }
+
+func ended(format string, args ...any) error {
+	return &endedError{message: fmt.Sprintf(format, args...)}
+}
+
 // target is what a wait ends in. ready is told whether the function was seen Deploying: a key change on a running
 // function ends Active again, and the first read may still show the Active from before.
 type target struct {
@@ -384,7 +427,7 @@ func waitFor(ctx context.Context, deps *command.Deps, client *api.ClientWithResp
 		f := response.JSON200
 		last = f
 		if reason, failed := before.newFailure(f); failed {
-			return false, fmt.Errorf("the request for function %s failed: %s", name, reason)
+			return false, ended("the request for function %s failed: %s", name, reason)
 		}
 		if t.ready(f, seenDeploying) {
 			reached = f
@@ -399,13 +442,13 @@ func waitFor(ctx context.Context, deps *command.Deps, client *api.ClientWithResp
 			seenDeploying = true
 		case api.FunctionStatusDeleting:
 			if !t.isDelete {
-				return false, fmt.Errorf("function %s is being deleted", name)
+				return false, ended("function %s is being deleted", name)
 			}
 		case api.FunctionStatusDeleted, api.FunctionStatusNotFound:
-			return false, fmt.Errorf("function %s is %s, not %s", name, status, t.want)
+			return false, ended("function %s is %s, not %s", name, status, t.want)
 		default:
 			if seenDeploying && !t.isDelete {
-				return false, fmt.Errorf("function %s is %s, not %s: the request did not complete", name, status, t.want)
+				return false, ended("function %s is %s, not %s: the request did not complete", name, status, t.want)
 			}
 		}
 		return false, nil

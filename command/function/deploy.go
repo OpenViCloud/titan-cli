@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -27,15 +28,17 @@ import (
 const (
 	// maxZipBytes is the API's limit on the code part (titan-ops features/ovc-function/design.md#code-limits).
 	maxZipBytes = 50 << 20
-	// The default 30 second timeout of the HTTP client is too short for the largest zip on a slow line.
-	uploadTimeout = 10 * time.Minute
 )
+
+// The default 30 second timeout of the HTTP client is too short for the largest zip on a slow line. A variable so a
+// test can shorten it.
+var uploadTimeout = 10 * time.Minute
 
 type deployFlags struct {
 	zip, runtime, handler, schedule, cluster string
-	memory, timeoutSeconds                   int32
+	memory, functionTimeout                  int32
 	env, secrets                             []string
-	timeoutWait                              time.Duration
+	timeout                                  time.Duration
 }
 
 func newDeploy(deps *command.Deps) *cobra.Command {
@@ -45,8 +48,9 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 		Short: "Upload a new version of a function and make it the running one",
 		Long: "Deploy a function: create it if it does not exist yet, upload the zip as a new version, make that version the\n" +
 			"running one, and wait until the function is Active. The function's URL is printed on stdout.\n" +
-			"The zip is at most 50 MiB. Config is the version's own: a deploy that leaves --memory or --timeout out gets the\n" +
-			"API's defaults, not the previous version's values.\n" +
+			"The zip is at most 50 MiB. Config is the version's own: a deploy that leaves --memory or --function-timeout out gets\n" +
+			"the API's defaults, not the previous version's values. --timeout is how long the command waits, not a setting of\n" +
+			"the function.\n" +
 			"A secret is named by the environment variable it fills: --secret DB_PASSWORD=db-password:3 (a version number, or\n" +
 			"`latest`, the default). Create secrets with `openvicloud function secret set`; their values are never on the\n" +
 			"command line.",
@@ -59,12 +63,12 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 	deploy.Flags().StringVar(&flags.runtime, "runtime", "", "the runtime of the code, as the portal lists it")
 	deploy.Flags().StringVar(&flags.handler, "handler", "", "the entry point, for example main.handler (Go has none)")
 	deploy.Flags().Int32Var(&flags.memory, "memory", 0, "memory in MiB (default: the API's)")
-	deploy.Flags().Int32Var(&flags.timeoutSeconds, "timeout", 0, "seconds a call may run (default: the API's)")
+	deploy.Flags().Int32Var(&flags.functionTimeout, "function-timeout", 0, "seconds a call of the function may run (default: the API's)")
 	deploy.Flags().StringVar(&flags.schedule, "schedule", "", "run on a schedule instead of on a URL call: five cron fields, in UTC")
 	deploy.Flags().StringArrayVar(&flags.env, "env", nil, "an environment variable, KEY=VALUE; repeat for several")
 	deploy.Flags().StringArrayVar(&flags.secrets, "secret", nil, "a secret as an environment variable, ENV=secret-name[:version]; repeat for several")
 	deploy.Flags().StringVar(&flags.cluster, "cluster", "", "function cluster name or id, when the function is created and there is more than one")
-	deploy.Flags().DurationVar(&flags.timeoutWait, "timeout-wait", defaultTimeout, "how long to wait for the function to be Active")
+	deploy.Flags().DurationVar(&flags.timeout, "timeout", defaultTimeout, "how long to wait for the function to be Active")
 	deploy.MarkFlagRequired("zip")
 	deploy.MarkFlagRequired("runtime")
 	return deploy
@@ -134,7 +138,7 @@ func runDeploy(cmd *cobra.Command, deps *command.Deps, name string, flags *deplo
 			return f.Status != nil && *f.Status == api.FunctionStatusActive &&
 				f.RunningVersionId != nil && *f.RunningVersionId == versionId
 		},
-	}, flags.timeoutWait)
+	}, flags.timeout)
 	if err != nil {
 		return err
 	}
@@ -193,11 +197,11 @@ func buildConfig(cmd *cobra.Command, flags *deployFlags) (*versionConfig, error)
 		}
 		config.MemoryMiB = &flags.memory
 	}
-	if cmd.Flags().Changed("timeout") {
-		if flags.timeoutSeconds < 1 {
-			return nil, fmt.Errorf("--timeout must be a positive number of seconds")
+	if cmd.Flags().Changed("function-timeout") {
+		if flags.functionTimeout < 1 {
+			return nil, fmt.Errorf("--function-timeout must be a positive number of seconds")
 		}
-		config.TimeoutSeconds = &flags.timeoutSeconds
+		config.TimeoutSeconds = &flags.functionTimeout
 	}
 	if cmd.Flags().Changed("schedule") {
 		if strings.TrimSpace(flags.schedule) == "" {
@@ -418,7 +422,9 @@ func uploadVersion(ctx context.Context, deps *command.Deps, functionId string, b
 		defer reader.Close()
 		response, err := client.TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBodyWithResponse(ctx, functionId, params, body.contentType, reader, setLength)
 		if err != nil {
-			return true, err
+			// Out of time is not a lost answer: the upload has had all the time there is, and sending it again would
+			// take as long. Only an answer that never came back is sent again.
+			return !errors.Is(err, context.DeadlineExceeded), err
 		}
 		if response.JSON201 == nil || response.JSON201.VersionId == nil {
 			return answerLost(response.StatusCode()), output.Explain(api.ProblemOf(response.HTTPResponse, response.Body))

@@ -3,6 +3,7 @@ package function
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -115,13 +116,23 @@ func newKeySet(deps *command.Deps) *cobra.Command {
 					return keyIsNew || seenDeploying
 				},
 			}, timeout)
-			return err
+			return keyNotApplied(err, name)
 		},
 	}
 	set.Flags().BoolVar(&keyStdin, "key-stdin", false, "read the key from stdin instead of making one")
 	set.Flags().BoolVar(&noWait, "no-wait", false, "do not wait for the function to be Active again")
 	set.Flags().DurationVar(&timeout, "timeout", defaultTimeout, "how long to wait for the function to be Active")
 	return set
+}
+
+// keyNotApplied adds to a wait that ended in failure what the customer needs to know: the key change did not happen.
+// A timeout or a failed read is left as it is, as the request may still be running.
+func keyNotApplied(err error, name string) error {
+	var failed *endedError
+	if !errors.As(err, &failed) {
+		return err
+	}
+	return fmt.Errorf("%w; the key change was not applied: function %s keeps its previous key setting", err, name)
 }
 
 // printKey is the result of key set. Made keys are the result: the key alone on stdout in a table (so
@@ -178,7 +189,7 @@ func newKeyRemove(deps *command.Deps) *cobra.Command {
 				},
 			}, timeout)
 			if err != nil {
-				return err
+				return keyNotApplied(err, name)
 			}
 			deps.Printer.Message("The URL of function %s is public again.", name)
 			return nil

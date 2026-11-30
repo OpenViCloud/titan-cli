@@ -1,8 +1,18 @@
 package function
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/OpenViCloud/titan-cli/command"
+	"github.com/OpenViCloud/titan-cli/output"
+	"github.com/OpenViCloud/titan-cli/wait"
 )
 
 func TestSecretVersion_LatestOrAPositiveWholeNumber_NothingElse(t *testing.T) {
@@ -102,7 +112,7 @@ func TestParseSince_LengthsAndRfc3339(t *testing.T) {
 			t.Errorf("parseSince(%q) = %v, %v, want %v", text, got, err, want)
 		}
 	}
-	for _, bad := range []string{"", "0m", "5", "5w", "-5m", "1.5h", "yesterday", "2026-11-29", "99999999999d"} {
+	for _, bad := range []string{"", "0m", "5", "5w", "-5m", "1.5h", "yesterday", "2026-11-29", "99999999999d", "2000000000d"} {
 		if _, err := parseSince(bad, now); err == nil {
 			t.Errorf("parseSince(%q) succeeded", bad)
 		}
@@ -123,5 +133,57 @@ func TestNewKeyValue_IsOvcfAnd43Base64urlCharacters_AndNeverRepeats(t *testing.T
 			t.Fatalf("key %q made twice", key)
 		}
 		seen[key] = true
+	}
+}
+
+func TestParseSince_LongerThanTheServersSevenDays_IsRefusedWithAClearError(t *testing.T) {
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	for _, text := range []string{"2000000000d", "8d", "169h", "10081m", "604801s"} {
+		_, err := parseSince(text, now)
+		if err == nil || !strings.Contains(err.Error(), "7 days") || !strings.Contains(err.Error(), text) {
+			t.Errorf("parseSince(%q) err = %v, want one that names the 7 day window", text, err)
+		}
+	}
+	for _, text := range []string{"604800s", "10080m", "168h", "7d"} {
+		got, err := parseSince(text, now)
+		if err != nil || !got.Equal(now.Add(-7*24*time.Hour)) {
+			t.Errorf("parseSince(%q) = %v, %v, want exactly 7 days back", text, got, err)
+		}
+	}
+}
+
+func TestUploadVersion_DeadlineExceeded_IsNotSentAgain(t *testing.T) {
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		time.Sleep(300 * time.Millisecond)
+	}))
+	defer server.Close()
+	zip := filepath.Join(t.TempDir(), "code.zip")
+	if err := os.WriteFile(zip, []byte("zip"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	body, err := newUploadBody(zip, 3, []byte(`{"runtime":"r"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := &command.Deps{
+		HTTP:     http.DefaultClient,
+		ApiToken: "ovc_test",
+		Printer:  &output.Printer{Out: &strings.Builder{}, Err: &strings.Builder{}},
+		Clock:    wait.Clock{Now: time.Now, Sleep: func(time.Duration) {}},
+	}
+	deps.Endpoints.Api = server.URL
+	saved := uploadTimeout
+	uploadTimeout = 50 * time.Millisecond
+	defer func() { uploadTimeout = saved }()
+
+	_, err = uploadVersion(t.Context(), deps, "fn", body)
+
+	if err == nil {
+		t.Fatalf("uploadVersion succeeded although the server answered after the upload deadline")
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("requests = %d, want 1: an upload that ran out of time must not be sent again", got)
 	}
 }
