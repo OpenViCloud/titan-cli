@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 const (
@@ -38,6 +39,16 @@ const (
 	FirewallRuleStatusLogged   FirewallRuleStatus = "logged"
 	FirewallRuleStatusNotFound FirewallRuleStatus = "NotFound"
 	FirewallRuleStatusUnknown  FirewallRuleStatus = "Unknown"
+)
+
+// Defines values for FunctionStatus.
+const (
+	FunctionStatusActive    FunctionStatus = "Active"
+	FunctionStatusDeleted   FunctionStatus = "Deleted"
+	FunctionStatusDeleting  FunctionStatus = "Deleting"
+	FunctionStatusDeploying FunctionStatus = "Deploying"
+	FunctionStatusInactive  FunctionStatus = "Inactive"
+	FunctionStatusNotFound  FunctionStatus = "NotFound"
 )
 
 // Defines values for InvoiceDisplayStatus.
@@ -154,6 +165,16 @@ type ActivityEventQueryResult struct {
 	ResourceType *string    `json:"resourceType,omitempty"`
 }
 
+// AddFunctionSecretVersionBody defines model for AddFunctionSecretVersionBody.
+type AddFunctionSecretVersionBody struct {
+	Value *string `json:"value"`
+}
+
+// AddFunctionSecretVersionCommandResult defines model for AddFunctionSecretVersionCommandResult.
+type AddFunctionSecretVersionCommandResult struct {
+	Version *int32 `json:"version,omitempty"`
+}
+
 // AddSshKeyCommand defines model for AddSshKeyCommand.
 type AddSshKeyCommand struct {
 	Name      *string `json:"name,omitempty"`
@@ -216,6 +237,28 @@ type CreateFirewallRuleRequest struct {
 	EndPort   *int32 `json:"endPort"`
 	Protocol  string `json:"protocol"`
 	StartPort *int32 `json:"startPort"`
+}
+
+// CreateFunctionCommand defines model for CreateFunctionCommand.
+type CreateFunctionCommand struct {
+	ClusterId string `json:"clusterId"`
+	Name      string `json:"name"`
+}
+
+// CreateFunctionCommandResult defines model for CreateFunctionCommandResult.
+type CreateFunctionCommandResult struct {
+	FunctionId *string `json:"functionId,omitempty"`
+}
+
+// CreateFunctionSecretCommand defines model for CreateFunctionSecretCommand.
+type CreateFunctionSecretCommand struct {
+	Name  *string `json:"name,omitempty"`
+	Value *string `json:"value,omitempty"`
+}
+
+// CreateFunctionSecretCommandResult defines model for CreateFunctionSecretCommandResult.
+type CreateFunctionSecretCommandResult struct {
+	Version *int32 `json:"version,omitempty"`
 }
 
 // CreateKeyAdditionBody defines model for CreateKeyAdditionBody.
@@ -313,6 +356,11 @@ type CreateVolumeSnapshotCommandResult struct {
 	SnapshotId *string `json:"snapshotId,omitempty"`
 }
 
+// DeployFunctionBody defines model for DeployFunctionBody.
+type DeployFunctionBody struct {
+	VersionId string `json:"versionId"`
+}
+
 // FirewallPolicy defines model for FirewallPolicy.
 type FirewallPolicy int
 
@@ -333,6 +381,86 @@ type FirewallRuleQueryResult struct {
 
 // FirewallRuleStatus defines model for FirewallRuleStatus.
 type FirewallRuleStatus string
+
+// FunctionLogLineQueryResult defines model for FunctionLogLineQueryResult.
+type FunctionLogLineQueryResult struct {
+	Message   *string    `json:"message,omitempty"`
+	Stream    *string    `json:"stream,omitempty"`
+	Time      *time.Time `json:"time,omitempty"`
+	VersionId *string    `json:"versionId"`
+}
+
+// FunctionQueryResult defines model for FunctionQueryResult.
+type FunctionQueryResult struct {
+	AuthMode             *string         `json:"authMode,omitempty"`
+	ClusterId            *string         `json:"clusterId,omitempty"`
+	CreatedAt            *time.Time      `json:"createdAt,omitempty"`
+	DeployingVersionId   *string         `json:"deployingVersionId"`
+	Id                   *string         `json:"id,omitempty"`
+	KeyVersion           *int32          `json:"keyVersion"`
+	Name                 *string         `json:"name,omitempty"`
+	RequestFailedAt      *time.Time      `json:"requestFailedAt"`
+	RequestFailureReason *string         `json:"requestFailureReason"`
+	RunningVersionId     *string         `json:"runningVersionId"`
+	Status               *FunctionStatus `json:"status,omitempty"`
+	Url                  *string         `json:"url"`
+}
+
+// FunctionRuntimeQueryResult defines model for FunctionRuntimeQueryResult.
+type FunctionRuntimeQueryResult struct {
+	Name          *string             `json:"name,omitempty"`
+	SupportEndsOn *openapi_types.Date `json:"supportEndsOn"`
+}
+
+// FunctionSecretQueryResult defines model for FunctionSecretQueryResult.
+type FunctionSecretQueryResult struct {
+	CreatedAt     *time.Time                          `json:"createdAt,omitempty"`
+	LatestVersion *int32                              `json:"latestVersion,omitempty"`
+	Name          *string                             `json:"name,omitempty"`
+	UsedBy        *[]FunctionSecretUseQueryResult     `json:"usedBy,omitempty"`
+	Versions      *[]FunctionSecretVersionQueryResult `json:"versions,omitempty"`
+}
+
+// FunctionSecretUseQueryResult defines model for FunctionSecretUseQueryResult.
+type FunctionSecretUseQueryResult struct {
+	FunctionId    *string `json:"functionId,omitempty"`
+	FunctionName  *string `json:"functionName,omitempty"`
+	Running       *bool   `json:"running,omitempty"`
+	SecretVersion *int32  `json:"secretVersion,omitempty"`
+	VersionId     *string `json:"versionId,omitempty"`
+	VersionNumber *int32  `json:"versionNumber,omitempty"`
+}
+
+// FunctionSecretVersionQueryResult defines model for FunctionSecretVersionQueryResult.
+type FunctionSecretVersionQueryResult struct {
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	Version   *int32     `json:"version,omitempty"`
+}
+
+// FunctionStatus defines model for FunctionStatus.
+type FunctionStatus string
+
+// FunctionVersionQueryResult defines model for FunctionVersionQueryResult.
+type FunctionVersionQueryResult struct {
+	CodeBytes      *int64                                       `json:"codeBytes,omitempty"`
+	CodeSha256     *string                                      `json:"codeSha256,omitempty"`
+	CreatedAt      *time.Time                                   `json:"createdAt,omitempty"`
+	Env            *map[string]string                           `json:"env,omitempty"`
+	Handler        *string                                      `json:"handler"`
+	Id             *string                                      `json:"id,omitempty"`
+	MemoryMiB      *int32                                       `json:"memoryMiB,omitempty"`
+	Number         *int32                                       `json:"number,omitempty"`
+	Runtime        *string                                      `json:"runtime,omitempty"`
+	Schedule       *string                                      `json:"schedule"`
+	Secrets        *map[string]FunctionVersionSecretQueryResult `json:"secrets,omitempty"`
+	TimeoutSeconds *int32                                       `json:"timeoutSeconds,omitempty"`
+}
+
+// FunctionVersionSecretQueryResult defines model for FunctionVersionSecretQueryResult.
+type FunctionVersionSecretQueryResult struct {
+	Secret  *string `json:"secret,omitempty"`
+	Version *int32  `json:"version,omitempty"`
+}
 
 // InvoiceDetailQueryResult defines model for InvoiceDetailQueryResult.
 type InvoiceDetailQueryResult struct {
@@ -488,6 +616,16 @@ type RestoreVolumeSnapshotCommandResult struct {
 	NewVolumeId *string `json:"newVolumeId,omitempty"`
 }
 
+// SetFunctionKeyBody defines model for SetFunctionKeyBody.
+type SetFunctionKeyBody struct {
+	Key *string `json:"key"`
+}
+
+// SetFunctionKeyCommandResult defines model for SetFunctionKeyCommandResult.
+type SetFunctionKeyCommandResult struct {
+	Version *int32 `json:"version,omitempty"`
+}
+
 // SshKeyQueryResult defines model for SshKeyQueryResult.
 type SshKeyQueryResult struct {
 	CreatedAt   *time.Time `json:"createdAt,omitempty"`
@@ -569,6 +707,28 @@ type UpdateVmBody struct {
 	StopTimeoutSeconds *int32  `json:"stopTimeoutSeconds"`
 }
 
+// UploadFunctionVersionCommandResult defines model for UploadFunctionVersionCommandResult.
+type UploadFunctionVersionCommandResult struct {
+	VersionId *string `json:"versionId,omitempty"`
+}
+
+// UploadFunctionVersionConfig defines model for UploadFunctionVersionConfig.
+type UploadFunctionVersionConfig struct {
+	Env            *map[string]*string                            `json:"env"`
+	Handler        *string                                        `json:"handler"`
+	MemoryMiB      *int32                                         `json:"memoryMiB"`
+	Runtime        *string                                        `json:"runtime"`
+	Schedule       *string                                        `json:"schedule"`
+	Secrets        *map[string]*UploadFunctionVersionSecretConfig `json:"secrets"`
+	TimeoutSeconds *int32                                         `json:"timeoutSeconds"`
+}
+
+// UploadFunctionVersionSecretConfig defines model for UploadFunctionVersionSecretConfig.
+type UploadFunctionVersionSecretConfig struct {
+	Secret  *string     `json:"secret"`
+	Version interface{} `json:"version"`
+}
+
 // UsageBreakdownLine defines model for UsageBreakdownLine.
 type UsageBreakdownLine struct {
 	Bucket    *time.Time   `json:"bucket,omitempty"`
@@ -646,6 +806,7 @@ type VmQueryResult struct {
 	PublicIpv6Address    *string    `json:"publicIpv6Address"`
 	RequestFailedAt      *time.Time `json:"requestFailedAt"`
 	RequestFailureReason *string    `json:"requestFailureReason"`
+	RestoredFromBackup   *bool      `json:"restoredFromBackup,omitempty"`
 	Status               *VmStatus  `json:"status,omitempty"`
 	StopTimeoutSeconds   *int32     `json:"stopTimeoutSeconds,omitempty"`
 	TemplateId           *string    `json:"templateId,omitempty"`
@@ -687,6 +848,7 @@ type VolumeQueryResult struct {
 	Name                     *string       `json:"name,omitempty"`
 	RequestFailedAt          *time.Time    `json:"requestFailedAt"`
 	RequestFailureReason     *string       `json:"requestFailureReason"`
+	RestoredFromBackup       *bool         `json:"restoredFromBackup,omitempty"`
 	SizeGb                   *int32        `json:"sizeGb,omitempty"`
 	Status                   *VolumeStatus `json:"status,omitempty"`
 	VolumeOfferingId         *string       `json:"volumeOfferingId,omitempty"`
@@ -739,6 +901,49 @@ type TitanInfrastructureEndpointsCatalogListTemplatesEndpointParams struct {
 
 // TitanInfrastructureEndpointsApiTokenCreateApiTokenEndpointParams defines parameters for TitanInfrastructureEndpointsApiTokenCreateApiTokenEndpoint.
 type TitanInfrastructureEndpointsApiTokenCreateApiTokenEndpointParams struct {
+	// IdempotencyKey One value per logical submission; a retry with the same value replays the first response.
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams defines parameters for TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpoint.
+type TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams struct {
+	// IdempotencyKey One value per logical submission; a retry with the same value replays the first response.
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams defines parameters for TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpoint.
+type TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams struct {
+	// IdempotencyKey One value per logical submission; a retry with the same value replays the first response.
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams defines parameters for TitanInfrastructureEndpointsFunctionCreateFunctionEndpoint.
+type TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams struct {
+	// IdempotencyKey One value per logical submission; a retry with the same value replays the first response.
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams defines parameters for TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint.
+type TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams struct {
+	// IdempotencyKey One value per logical submission; a retry with the same value replays the first response.
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointParams defines parameters for TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpoint.
+type TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointParams struct {
+	Since *time.Time `form:"since,omitempty" json:"since,omitempty"`
+	Limit *int32     `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointMultipartBody defines parameters for TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpoint.
+type TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointMultipartBody struct {
+	// Code The zip of the function's code, at most 50 MiB.
+	Code   openapi_types.File          `json:"code"`
+	Config UploadFunctionVersionConfig `json:"config"`
+}
+
+// TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointParams defines parameters for TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpoint.
+type TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointParams struct {
 	// IdempotencyKey One value per logical submission; a retry with the same value replays the first response.
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
@@ -816,6 +1021,24 @@ type TitanInfrastructureEndpointsVolumeSnapshotsRestoreVolumeSnapshotEndpointPar
 
 // TitanInfrastructureEndpointsApiTokenCreateApiTokenEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsApiTokenCreateApiTokenEndpoint for application/json ContentType.
 type TitanInfrastructureEndpointsApiTokenCreateApiTokenEndpointJSONRequestBody = CreateApiTokenCommand
+
+// TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpoint for application/json ContentType.
+type TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointJSONRequestBody = CreateFunctionSecretCommand
+
+// TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpoint for application/json ContentType.
+type TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointJSONRequestBody = AddFunctionSecretVersionBody
+
+// TitanInfrastructureEndpointsFunctionCreateFunctionEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsFunctionCreateFunctionEndpoint for application/json ContentType.
+type TitanInfrastructureEndpointsFunctionCreateFunctionEndpointJSONRequestBody = CreateFunctionCommand
+
+// TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint for application/json ContentType.
+type TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody = DeployFunctionBody
+
+// TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint for application/json ContentType.
+type TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody = SetFunctionKeyBody
+
+// TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointMultipartRequestBody defines body for TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpoint for multipart/form-data ContentType.
+type TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointMultipartRequestBody TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointMultipartBody
 
 // TitanInfrastructureEndpointsLoadBalancerCreateLoadBalancerEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsLoadBalancerCreateLoadBalancerEndpoint for application/json ContentType.
 type TitanInfrastructureEndpointsLoadBalancerCreateLoadBalancerEndpointJSONRequestBody = CreateLoadBalancerCommand
@@ -944,6 +1167,12 @@ type ClientInterface interface {
 	// TitanInfrastructureEndpointsCatalogListClustersEndpoint request
 	TitanInfrastructureEndpointsCatalogListClustersEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// TitanInfrastructureEndpointsCatalogListFunctionClustersEndpoint request
+	TitanInfrastructureEndpointsCatalogListFunctionClustersEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpoint request
+	TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// TitanInfrastructureEndpointsLegalRecordAcceptanceEndpoint request
 	TitanInfrastructureEndpointsLegalRecordAcceptanceEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -987,6 +1216,58 @@ type ClientInterface interface {
 
 	// TitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpoint request
 	TitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpoint request
+	TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithBody request with any body
+	TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithBody(ctx context.Context, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpoint(ctx context.Context, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, body TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpoint request
+	TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpoint(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithBody request with any body
+	TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithBody(ctx context.Context, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpoint(ctx context.Context, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, body TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionListFunctionsEndpoint request
+	TitanInfrastructureEndpointsFunctionListFunctionsEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithBody request with any body
+	TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithBody(ctx context.Context, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TitanInfrastructureEndpointsFunctionCreateFunctionEndpoint(ctx context.Context, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, body TitanInfrastructureEndpointsFunctionCreateFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionDeleteFunctionEndpoint request
+	TitanInfrastructureEndpointsFunctionDeleteFunctionEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionGetFunctionEndpoint request
+	TitanInfrastructureEndpointsFunctionGetFunctionEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBody request with any body
+	TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBody(ctx context.Context, functionId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint(ctx context.Context, functionId string, body TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpoint request
+	TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithBody request with any body
+	TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithBody(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, body TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpoint request
+	TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpoint(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpoint request
+	TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBody request with any body
+	TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBody(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// TitanInfrastructureEndpointsLoadBalancerListLoadBalancersEndpoint request
 	TitanInfrastructureEndpointsLoadBalancerListLoadBalancersEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1185,6 +1466,30 @@ func (c *Client) TitanInfrastructureEndpointsCatalogListClustersEndpoint(ctx con
 	return c.Client.Do(req)
 }
 
+func (c *Client) TitanInfrastructureEndpointsCatalogListFunctionClustersEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsCatalogListFunctionClustersEndpointRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) TitanInfrastructureEndpointsLegalRecordAcceptanceEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewTitanInfrastructureEndpointsLegalRecordAcceptanceEndpointRequest(c.Server)
 	if err != nil {
@@ -1355,6 +1660,234 @@ func (c *Client) TitanInfrastructureEndpointsBillingPayTenantInvoiceEndpoint(ctx
 
 func (c *Client) TitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewTitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithBody(ctx context.Context, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpoint(ctx context.Context, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, body TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpoint(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointRequest(c.Server, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithBody(ctx context.Context, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointRequestWithBody(c.Server, name, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpoint(ctx context.Context, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, body TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointRequest(c.Server, name, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionListFunctionsEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionListFunctionsEndpointRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithBody(ctx context.Context, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionCreateFunctionEndpointRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionCreateFunctionEndpoint(ctx context.Context, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, body TitanInfrastructureEndpointsFunctionCreateFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionCreateFunctionEndpointRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionDeleteFunctionEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionDeleteFunctionEndpointRequest(c.Server, functionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionGetFunctionEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionGetFunctionEndpointRequest(c.Server, functionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBody(ctx context.Context, functionId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequestWithBody(c.Server, functionId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint(ctx context.Context, functionId string, body TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequest(c.Server, functionId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointRequest(c.Server, functionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithBody(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointRequestWithBody(c.Server, functionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, body TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointRequest(c.Server, functionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpoint(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointRequest(c.Server, functionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointRequest(c.Server, functionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBody(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointRequestWithBody(c.Server, functionId, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2196,6 +2729,60 @@ func NewTitanInfrastructureEndpointsCatalogListClustersEndpointRequest(server st
 	return req, nil
 }
 
+// NewTitanInfrastructureEndpointsCatalogListFunctionClustersEndpointRequest generates requests for TitanInfrastructureEndpointsCatalogListFunctionClustersEndpoint
+func NewTitanInfrastructureEndpointsCatalogListFunctionClustersEndpointRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/function-clusters")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointRequest generates requests for TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpoint
+func NewTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/function-runtimes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewTitanInfrastructureEndpointsLegalRecordAcceptanceEndpointRequest generates requests for TitanInfrastructureEndpointsLegalRecordAcceptanceEndpoint
 func NewTitanInfrastructureEndpointsLegalRecordAcceptanceEndpointRequest(server string) (*http.Request, error) {
 	var err error
@@ -2638,6 +3225,624 @@ func NewTitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointReques
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpoint
+func NewTitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/function-secrets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointRequest calls the generic TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpoint builder with application/json body
+func NewTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointRequest(server string, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, body TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointRequestWithBody generates requests for TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpoint with any type of body
+func NewTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointRequestWithBody(server string, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/function-secrets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "Idempotency-Key", runtime.ParamLocationHeader, params.IdempotencyKey)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpoint
+func NewTitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointRequest(server string, name string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "name", runtime.ParamLocationPath, name)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/function-secrets/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointRequest calls the generic TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpoint builder with application/json body
+func NewTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointRequest(server string, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, body TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointRequestWithBody(server, name, params, "application/json", bodyReader)
+}
+
+// NewTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointRequestWithBody generates requests for TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpoint with any type of body
+func NewTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointRequestWithBody(server string, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "name", runtime.ParamLocationPath, name)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/function-secrets/%s/versions", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "Idempotency-Key", runtime.ParamLocationHeader, params.IdempotencyKey)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionListFunctionsEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionListFunctionsEndpoint
+func NewTitanInfrastructureEndpointsFunctionListFunctionsEndpointRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionCreateFunctionEndpointRequest calls the generic TitanInfrastructureEndpointsFunctionCreateFunctionEndpoint builder with application/json body
+func NewTitanInfrastructureEndpointsFunctionCreateFunctionEndpointRequest(server string, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, body TitanInfrastructureEndpointsFunctionCreateFunctionEndpointJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTitanInfrastructureEndpointsFunctionCreateFunctionEndpointRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewTitanInfrastructureEndpointsFunctionCreateFunctionEndpointRequestWithBody generates requests for TitanInfrastructureEndpointsFunctionCreateFunctionEndpoint with any type of body
+func NewTitanInfrastructureEndpointsFunctionCreateFunctionEndpointRequestWithBody(server string, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "Idempotency-Key", runtime.ParamLocationHeader, params.IdempotencyKey)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionDeleteFunctionEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionDeleteFunctionEndpoint
+func NewTitanInfrastructureEndpointsFunctionDeleteFunctionEndpointRequest(server string, functionId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionGetFunctionEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionGetFunctionEndpoint
+func NewTitanInfrastructureEndpointsFunctionGetFunctionEndpointRequest(server string, functionId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequest calls the generic TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint builder with application/json body
+func NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequest(server string, functionId string, body TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequestWithBody(server, functionId, "application/json", bodyReader)
+}
+
+// NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequestWithBody generates requests for TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint with any type of body
+func NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequestWithBody(server string, functionId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/deploy", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpoint
+func NewTitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointRequest(server string, functionId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/key", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointRequest calls the generic TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint builder with application/json body
+func NewTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointRequest(server string, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, body TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointRequestWithBody(server, functionId, params, "application/json", bodyReader)
+}
+
+// NewTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointRequestWithBody generates requests for TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint with any type of body
+func NewTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointRequestWithBody(server string, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/key", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "Idempotency-Key", runtime.ParamLocationHeader, params.IdempotencyKey)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpoint
+func NewTitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointRequest(server string, functionId string, params *TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/logs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Since != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "since", runtime.ParamLocationQuery, *params.Since); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpoint
+func NewTitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointRequest(server string, functionId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/versions", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointRequestWithBody generates requests for TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpoint with any type of body
+func NewTitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointRequestWithBody(server string, functionId string, params *TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/versions", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "Idempotency-Key", runtime.ParamLocationHeader, params.IdempotencyKey)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
 	}
 
 	return req, nil
@@ -4698,6 +5903,12 @@ type ClientWithResponsesInterface interface {
 	// TitanInfrastructureEndpointsCatalogListClustersEndpointWithResponse request
 	TitanInfrastructureEndpointsCatalogListClustersEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsCatalogListClustersEndpointResponse, error)
 
+	// TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointWithResponse request
+	TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointWithResponse request
+	TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse, error)
+
 	// TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse request
 	TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse, error)
 
@@ -4741,6 +5952,58 @@ type ClientWithResponsesInterface interface {
 
 	// TitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointWithResponse request
 	TitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithBodyWithResponse request with any body
+	TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithBodyWithResponse(ctx context.Context, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse, error)
+
+	TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithResponse(ctx context.Context, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, body TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithBodyWithResponse request with any body
+	TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithBodyWithResponse(ctx context.Context, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse, error)
+
+	TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithResponse(ctx context.Context, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, body TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionListFunctionsEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionListFunctionsEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithBodyWithResponse request with any body
+	TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithBodyWithResponse(ctx context.Context, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse, error)
+
+	TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithResponse(ctx context.Context, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, body TitanInfrastructureEndpointsFunctionCreateFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionGetFunctionEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionGetFunctionEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBodyWithResponse request with any body
+	TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBodyWithResponse(ctx context.Context, functionId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse, error)
+
+	TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithResponse(ctx context.Context, functionId string, body TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithBodyWithResponse request with any body
+	TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithBodyWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse, error)
+
+	TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, body TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointParams, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBodyWithResponse request with any body
+	TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBodyWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse, error)
 
 	// TitanInfrastructureEndpointsLoadBalancerListLoadBalancersEndpointWithResponse request
 	TitanInfrastructureEndpointsLoadBalancerListLoadBalancersEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsLoadBalancerListLoadBalancersEndpointResponse, error)
@@ -4943,6 +6206,50 @@ func (r TitanInfrastructureEndpointsCatalogListClustersEndpointResponse) Status(
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r TitanInfrastructureEndpointsCatalogListClustersEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]ClusterInfo
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]FunctionRuntimeQueryResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -5248,6 +6555,310 @@ func (r TitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointRespon
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r TitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]FunctionSecretQueryResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *CreateFunctionSecretCommandResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *AddFunctionSecretVersionCommandResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]FunctionQueryResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *CreateFunctionCommandResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *FunctionQueryResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *SetFunctionKeyCommandResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]FunctionLogLineQueryResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]FunctionVersionQueryResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *UploadFunctionVersionCommandResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -6345,6 +7956,24 @@ func (c *ClientWithResponses) TitanInfrastructureEndpointsCatalogListClustersEnd
 	return ParseTitanInfrastructureEndpointsCatalogListClustersEndpointResponse(rsp)
 }
 
+// TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointWithResponse request returning *TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsCatalogListFunctionClustersEndpoint(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointWithResponse request returning *TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpoint(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse(rsp)
+}
+
 // TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse request returning *TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse
 func (c *ClientWithResponses) TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse, error) {
 	rsp, err := c.TitanInfrastructureEndpointsLegalRecordAcceptanceEndpoint(ctx, reqEditors...)
@@ -6477,6 +8106,172 @@ func (c *ClientWithResponses) TitanInfrastructureEndpointsBillingGetTenantBillin
 		return nil, err
 	}
 	return ParseTitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpoint(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithBodyWithResponse request with arbitrary body returning *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithBodyWithResponse(ctx context.Context, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse(rsp)
+}
+
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithResponse(ctx context.Context, params *TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointParams, body TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpoint(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpoint(ctx, name, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithBodyWithResponse request with arbitrary body returning *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithBodyWithResponse(ctx context.Context, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithBody(ctx, name, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse(rsp)
+}
+
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithResponse(ctx context.Context, name string, params *TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointParams, body TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpoint(ctx, name, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionListFunctionsEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionListFunctionsEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionListFunctionsEndpoint(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithBodyWithResponse request with arbitrary body returning *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithBodyWithResponse(ctx context.Context, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse(rsp)
+}
+
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithResponse(ctx context.Context, params *TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams, body TitanInfrastructureEndpointsFunctionCreateFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionCreateFunctionEndpoint(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionDeleteFunctionEndpoint(ctx, functionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionGetFunctionEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionGetFunctionEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionGetFunctionEndpoint(ctx, functionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBodyWithResponse request with arbitrary body returning *TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBodyWithResponse(ctx context.Context, functionId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBody(ctx, functionId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse(rsp)
+}
+
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithResponse(ctx context.Context, functionId string, body TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint(ctx, functionId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpoint(ctx, functionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithBodyWithResponse request with arbitrary body returning *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithBodyWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithBody(ctx, functionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse(rsp)
+}
+
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams, body TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint(ctx, functionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointParams, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpoint(ctx, functionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpoint(ctx, functionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBodyWithResponse request with arbitrary body returning *TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBodyWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithBody(ctx, functionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse(rsp)
 }
 
 // TitanInfrastructureEndpointsLoadBalancerListLoadBalancersEndpointWithResponse request returning *TitanInfrastructureEndpointsLoadBalancerListLoadBalancersEndpointResponse
@@ -7091,6 +8886,58 @@ func ParseTitanInfrastructureEndpointsCatalogListClustersEndpointResponse(rsp *h
 	return response, nil
 }
 
+// ParseTitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsCatalogListFunctionClustersEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []ClusterInfo
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []FunctionRuntimeQueryResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseTitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse call
 func ParseTitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -7419,6 +9266,330 @@ func ParseTitanInfrastructureEndpointsBillingGetTenantBillingSummaryEndpointResp
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionSecretListFunctionSecretsEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []FunctionSecretQueryResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionSecretCreateFunctionSecretEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest CreateFunctionSecretCommandResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionSecretDeleteFunctionSecretEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionSecretAddFunctionSecretVersionEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest AddFunctionSecretVersionCommandResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionListFunctionsEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionListFunctionsEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []FunctionQueryResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionCreateFunctionEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionCreateFunctionEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest CreateFunctionCommandResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionDeleteFunctionEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionGetFunctionEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionGetFunctionEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FunctionQueryResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest SetFunctionKeyCommandResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []FunctionLogLineQueryResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []FunctionVersionQueryResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest UploadFunctionVersionCommandResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
 
 	}
 

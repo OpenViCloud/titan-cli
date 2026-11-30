@@ -18,6 +18,7 @@ import (
 	"github.com/OpenViCloud/titan-cli/command"
 	"github.com/OpenViCloud/titan-cli/command/auth"
 	"github.com/OpenViCloud/titan-cli/command/catalog"
+	"github.com/OpenViCloud/titan-cli/command/function"
 	"github.com/OpenViCloud/titan-cli/command/sshkey"
 	"github.com/OpenViCloud/titan-cli/command/tenant"
 	"github.com/OpenViCloud/titan-cli/command/vm"
@@ -55,6 +56,7 @@ func newRootCommand(deps *command.Deps) *cobra.Command {
 		catalog.NewTemplate(deps),
 		catalog.NewSize(deps),
 		vm.New(deps),
+		function.New(deps),
 		sshkey.New(deps),
 		command.NewVersion(deps),
 	)

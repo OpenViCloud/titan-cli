@@ -1,0 +1,32 @@
+package output
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/OpenViCloud/titan-cli/api"
+)
+
+func TestExplain_EveryFunctionCodeWithASentence_IsExplainedWithItsCode(t *testing.T) {
+	codes := []string{"FUNCTION_NOT_FOUND", "FUNCTION_VERSION_NOT_FOUND", "FUNCTION_QUOTA_EXCEEDED", "FUNCTION_RUNTIME_NOT_USABLE",
+		"FUNCTION_CODE_INVALID", "FUNCTION_CODE_TOO_LARGE", "FUNCTION_ARTIFACT_UNAVAILABLE", "FUNCTION_SECRET_NOT_FOUND",
+		"FUNCTION_SECRET_EXISTS", "FUNCTION_SECRET_QUOTA_EXCEEDED", "FUNCTION_LOGS_UNAVAILABLE", "FUNCTION_KEY_UNSUPPORTED"}
+	for _, code := range codes {
+		err := Explain(&api.Problem{Status: 422, Title: "the server's title", Code: code})
+		if !strings.HasSuffix(err.Error(), "("+code+")") {
+			t.Errorf("%s: err = %v, want it to end with the code", code, err)
+		}
+		if strings.Contains(err.Error(), "the server's title") {
+			t.Errorf("%s: err = %v, want the CLI's own sentence, not the title", code, err)
+		}
+	}
+}
+
+// The title of FUNCTION_SECRET_IN_USE names the functions that still use the secret.
+func TestExplain_FunctionSecretInUse_ShowsTheServerTitleAndTheCode(t *testing.T) {
+	err := Explain(&api.Problem{Status: 409, Title: "Used by function hello.", Code: "FUNCTION_SECRET_IN_USE"})
+
+	if err.Error() != "Used by function hello. (FUNCTION_SECRET_IN_USE)" {
+		t.Fatalf("err = %v", err)
+	}
+}
