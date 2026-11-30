@@ -218,7 +218,7 @@ func newLogs(deps *command.Deps) *cobra.Command {
 			return nil
 		},
 	}
-	logs.Flags().StringVar(&since, "since", "", "only lines newer than this: a length such as 15m, 1h, 24h, 7d, or an RFC 3339 time (default: the API's window)")
+	logs.Flags().StringVar(&since, "since", "", "only lines newer than this: a length such as 15m, 1h, 24h, 7d (a length is at most 7 days), or an RFC 3339 time (default: the API's window)")
 	logs.Flags().Int32Var(&limit, "limit", 0, "at most this many lines (default: the API's limit)")
 	return logs
 }
@@ -389,7 +389,11 @@ func (b failure) newFailure(f *api.FunctionQueryResult) (string, bool) {
 
 // endedError is a wait that ended because the function's request did not end where it was meant to: it failed, or the
 // function ended in another state. A timeout, or a read that failed, is not one: the request may still be running.
-type endedError struct{ message string }
+// requestFailed tells the request itself failed with a reason, as opposed to the function ending in another state.
+type endedError struct {
+	message       string
+	requestFailed bool
+}
 
 func (e *endedError) Error() string { return e.message }
 
@@ -427,7 +431,7 @@ func waitFor(ctx context.Context, deps *command.Deps, client *api.ClientWithResp
 		f := response.JSON200
 		last = f
 		if reason, failed := before.newFailure(f); failed {
-			return false, ended("the request for function %s failed: %s", name, reason)
+			return false, &endedError{message: fmt.Sprintf("the request for function %s failed: %s", name, reason), requestFailed: true}
 		}
 		if t.ready(f, seenDeploying) {
 			reached = f

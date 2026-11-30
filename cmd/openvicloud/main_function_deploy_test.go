@@ -348,6 +348,8 @@ func TestFunctionDeploy_Refusals_HappenBeforeAnyRequest(t *testing.T) {
 		{"secret twice", []string{"--zip", zip, "--runtime", "r", "--secret", "A=db", "--secret", "A=other"}, "given twice"},
 		{"memory zero", []string{"--zip", zip, "--runtime", "r", "--memory", "0"}, "--memory"},
 		{"function timeout zero", []string{"--zip", zip, "--runtime", "r", "--function-timeout", "0"}, "--function-timeout"},
+		{"wait timeout zero", []string{"--zip", zip, "--runtime", "r", "--timeout", "0s"}, "--timeout"},
+		{"wait timeout negative", []string{"--zip", zip, "--runtime", "r", "--timeout", "-1m"}, "--timeout"},
 		{"no runtime", []string{"--zip", zip}, "runtime"},
 		{"no zip", []string{"--runtime", "r"}, "zip"},
 	}

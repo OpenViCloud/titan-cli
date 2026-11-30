@@ -76,6 +76,9 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 
 func runDeploy(cmd *cobra.Command, deps *command.Deps, name string, flags *deployFlags) error {
 	ctx := cmd.Context()
+	if flags.timeout <= 0 {
+		return fmt.Errorf("--timeout must be a positive duration, such as 5m")
+	}
 	zipSize, err := checkZip(flags.zip)
 	if err != nil {
 		return err

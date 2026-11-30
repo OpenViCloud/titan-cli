@@ -59,10 +59,13 @@ no browser login is needed then.
 other way round: it waits by default (same `--timeout`), and `--no-wait` returns right after sending the request.
 The function commands wait like this: `function deploy` always waits until the function is Active (`--timeout` is how
 long; `--function-timeout` is the function's own seconds per call); `function key set` and `function key remove` wait
-by default (`--no-wait` to return at once, `--timeout`); `function delete` waits only with `--wait` (and `--timeout`).
-Commands that print a result take `-o json`; a command that only sends a request (such as `vm delete`,
-`function delete`, `function secret delete` or `function key remove`) prints a message on stderr instead. Names or ids are accepted wherever a VM, network, template, size or SSH key is
-chosen. `vm create --user-data <file>` sends that file's exact content as cloud-init user data (at most 32768 bytes
+by default, but only on a function that has run a version (a function with no running version stores the key at once
+and does not wait); `--no-wait` returns at once and `--timeout` sets how long to wait; `function delete` waits only
+with `--wait` (and `--timeout`).
+Commands that print a result take `-o json`; commands that print no result (such as `vm delete`, `function delete`,
+`function secret delete` or `function key remove`) print a message on stderr instead. Names or ids are accepted
+wherever a VM, network, template, size or SSH key is chosen.
+`vm create --user-data <file>` sends that file's exact content as cloud-init user data (at most 32768 bytes
 of UTF-8).
 
 `function deploy <name> --zip <file> --runtime <runtime>` creates the function if it does not exist, uploads the zip

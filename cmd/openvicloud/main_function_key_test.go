@@ -158,7 +158,8 @@ func TestFunctionKeySet_EndsNotActive_Fails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "Inactive") {
 		t.Fatalf("err = %v", err)
 	}
-	mustContain(t, "error", err.Error(), "the key change was not applied")
+	mustContain(t, "error", err.Error(), "check the function with 'function get'")
+	mustNotClaimKeyNotApplied(t, err)
 	sent, _ := h.fn.lastWrite().Body["key"].(string)
 	if h.stdout.String() != sent+"\n" {
 		t.Fatalf("stdout = %q: the key printed before the wait stays", h.stdout.String())
@@ -432,5 +433,62 @@ func TestFunctionKeyRemove_UnknownFunction_SaysSo_AndSendsNoWrite(t *testing.T) 
 	}
 	if len(h.fn.writes) != 0 {
 		t.Fatalf("writes = %+v", h.fn.writes)
+	}
+}
+
+func mustNotClaimKeyNotApplied(t *testing.T, err error) {
+	t.Helper()
+	for _, claim := range []string{"not applied", "previous key setting"} {
+		if strings.Contains(err.Error(), claim) {
+			t.Fatalf("err = %v: this outcome does not tell the key was not applied, it must not claim %q", err, claim)
+		}
+	}
+}
+
+func TestFunctionKeySet_EndsOtherThanByFailure_MakesNoClaimAboutTheKey(t *testing.T) {
+	cases := []struct {
+		name   string
+		reads  []map[string]any
+		expect string
+	}{
+		{"being deleted", []map[string]any{fnState("Deploying", oldVersionId, oldVersionId, nil), fnState("Deleting", oldVersionId, nil, nil)}, "being deleted"},
+		{"deleted", []map[string]any{fnState("Deploying", oldVersionId, oldVersionId, nil), fnState("Deleted", nil, nil, nil)}, "Deleted"},
+		{"not found", []map[string]any{fnState("NotFound", nil, nil, nil)}, "NotFound"},
+	}
+	for _, c := range cases {
+		h := newFnHarness(t)
+		h.fn.reads[helloFnId] = c.reads
+
+		err := h.run("function", "key", "set", "hello")
+
+		if err == nil || !strings.Contains(err.Error(), c.expect) {
+			t.Fatalf("%s: err = %v", c.name, err)
+		}
+		mustContain(t, c.name, err.Error(), "check the function with 'function get'")
+		mustNotClaimKeyNotApplied(t, err)
+	}
+}
+
+func TestFunctionKeyRemove_EndsOtherThanByFailure_MakesNoClaimAboutTheKey(t *testing.T) {
+	cases := []struct {
+		name  string
+		reads []map[string]any
+	}{
+		{"being deleted", []map[string]any{fnState("Deleting", oldVersionId, nil, nil)}},
+		{"deleted", []map[string]any{fnState("Deleted", nil, nil, nil)}},
+		{"ended in another state after Deploying", []map[string]any{fnState("Deploying", oldVersionId, oldVersionId, nil), fnState("Inactive", nil, nil, nil)}},
+	}
+	for _, c := range cases {
+		h := newFnHarness(t)
+		h.fn.functions = []map[string]any{withKey(fnState("Active", oldVersionId, nil, nil), 2)}
+		h.fn.reads[helloFnId] = c.reads
+
+		err := h.run("function", "key", "remove", "hello")
+
+		if err == nil {
+			t.Fatalf("%s: no error", c.name)
+		}
+		mustContain(t, c.name, err.Error(), "check the function with 'function get'")
+		mustNotClaimKeyNotApplied(t, err)
 	}
 }

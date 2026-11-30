@@ -606,3 +606,13 @@ func TestFunctionSecretDelete_InUse_ShowsTheTitleOfTheApiAndTheCode(t *testing.T
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestFunctionLogs_SinceHelp_SaysTheSevenDayCap(t *testing.T) {
+	h := newFnHarness(t)
+
+	if err := h.run("function", "logs", "--help"); err != nil {
+		t.Fatalf("function logs --help: %v", err)
+	}
+
+	mustContain(t, "help", h.stdout.String()+h.stderr.String(), "at most 7 days")
+}

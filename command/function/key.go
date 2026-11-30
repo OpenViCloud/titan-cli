@@ -125,12 +125,16 @@ func newKeySet(deps *command.Deps) *cobra.Command {
 	return set
 }
 
-// keyNotApplied adds to a wait that ended in failure what the customer needs to know: the key change did not happen.
-// A timeout or a failed read is left as it is, as the request may still be running.
+// keyNotApplied adds to a wait that ended what the customer needs to know. When the deploy of the key change failed,
+// the key change did not happen. The other endings (deleted, in another state) say nothing about the key, so the
+// suffix only points at the function. A timeout or a failed read is left as it is, as the request may still be running.
 func keyNotApplied(err error, name string) error {
 	var failed *endedError
 	if !errors.As(err, &failed) {
 		return err
+	}
+	if !failed.requestFailed {
+		return fmt.Errorf("%w; check the function with 'function get'", err)
 	}
 	return fmt.Errorf("%w; the key change was not applied: function %s keeps its previous key setting", err, name)
 }
