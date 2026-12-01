@@ -431,8 +431,9 @@ func createFunction(ctx context.Context, client *api.ClientWithResponses, name s
 }
 
 // uploadBody is the multipart body of a version upload, in pieces: everything before the zip, the zip (read from its
-// file at send time, never held in memory), everything after it. A body with no zip (zip is empty) is the head alone. The pieces are fixed once, so every send of the same
-// upload carries the same bytes under the same boundary, as an Idempotency-Key retry requires.
+// file at send time, never held in memory), everything after it. A body with no zip (zip is empty) is the head alone.
+// The pieces are fixed once, so every send of the same upload carries the same bytes under the same boundary, as an
+// Idempotency-Key retry requires.
 type uploadBody struct {
 	contentType string
 	head, tail  []byte
