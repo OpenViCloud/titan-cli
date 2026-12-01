@@ -35,22 +35,27 @@ const (
 var uploadTimeout = 10 * time.Minute
 
 type deployFlags struct {
-	zip, runtime, handler, schedule, cluster string
-	memory, functionTimeout                  int32
-	env, secrets                             []string
-	timeout                                  time.Duration
+	zip, fromVersion, runtime, handler, schedule, cluster string
+	memory, functionTimeout                               int32
+	env, secrets                                          []string
+	timeout                                               time.Duration
 }
 
 func newDeploy(deps *command.Deps) *cobra.Command {
 	var flags deployFlags
 	deploy := &cobra.Command{
-		Use:   "deploy <name> --zip <file> --runtime <runtime>",
-		Short: "Upload a new version of a function and make it the running one",
-		Long: "Deploy a function: create it if it does not exist yet, upload the zip as a new version, make that version the\n" +
-			"running one, and wait until the function is Active. The function's URL is printed on stdout.\n" +
+		Use:   "deploy <name> (--zip <file> --runtime <runtime> | --from-version <number>)",
+		Short: "Make a new version of a function and make it the running one",
+		Long: "Deploy a function: create it if it does not exist yet, upload the zip (or take the code of an earlier version, below)\n" +
+			"as a new version, make that version the running one, and wait until the function is Active. The function's URL is\n" +
+			"printed on stdout.\n" +
 			"The zip is at most 50 MiB. Config is the version's own: a deploy that leaves --memory or --function-timeout out gets\n" +
 			"the API's defaults, not the previous version's values. --timeout is how long the command waits, not a setting of\n" +
 			"the function.\n" +
+			"--from-version takes the code of a version the function keeps (its number in `function versions`, or its id)\n" +
+			"instead of a zip, for a new configuration or a rotated secret without sending the code again. The function must\n" +
+			"exist; the runtime and handler are those of that version unless --runtime or --handler say others; the rest of\n" +
+			"the config is again the new version's own.\n" +
 			"A secret is named by the environment variable it fills: --secret DB_PASSWORD=db-password:3 (a version number, or\n" +
 			"`latest`, the default). Create secrets with `openvicloud function secret set`; their values are never on the\n" +
 			"command line.",
@@ -60,7 +65,8 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 		},
 	}
 	deploy.Flags().StringVar(&flags.zip, "zip", "", "the function's code as a zip file, at most 50 MiB")
-	deploy.Flags().StringVar(&flags.runtime, "runtime", "", "the runtime of the code, as the portal lists it")
+	deploy.Flags().StringVar(&flags.fromVersion, "from-version", "", "take the code of a version the function keeps, by number or id, instead of --zip")
+	deploy.Flags().StringVar(&flags.runtime, "runtime", "", "the runtime of the code, as the portal lists it (required with --zip)")
 	deploy.Flags().StringVar(&flags.handler, "handler", "", "the entry point, for example main.handler (Go has none)")
 	deploy.Flags().Int32Var(&flags.memory, "memory", 0, "memory in MiB (default: the API's)")
 	deploy.Flags().Int32Var(&flags.functionTimeout, "function-timeout", 0, "seconds a call of the function may run (default: the API's)")
@@ -69,8 +75,6 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 	deploy.Flags().StringArrayVar(&flags.secrets, "secret", nil, "a secret as an environment variable, ENV=secret-name[:version]; repeat for several")
 	deploy.Flags().StringVar(&flags.cluster, "cluster", "", "function cluster name or id, when the function is created and there is more than one")
 	deploy.Flags().DurationVar(&flags.timeout, "timeout", defaultTimeout, "how long to wait for the function to be Active")
-	deploy.MarkFlagRequired("zip")
-	deploy.MarkFlagRequired("runtime")
 	return deploy
 }
 
@@ -79,19 +83,30 @@ func runDeploy(cmd *cobra.Command, deps *command.Deps, name string, flags *deplo
 	if flags.timeout <= 0 {
 		return fmt.Errorf("--timeout must be a positive duration, such as 5m")
 	}
-	zipSize, err := checkZip(flags.zip)
-	if err != nil {
-		return err
+	fromVersion := cmd.Flags().Changed("from-version")
+	var zipSize int64
+	var source versionRef
+	switch {
+	case fromVersion && flags.zip != "":
+		return fmt.Errorf("--zip and --from-version are two sources of code: give one")
+	case fromVersion:
+		parsed, err := parseVersionRef(flags.fromVersion)
+		if err != nil {
+			return err
+		}
+		source = parsed
+	case flags.zip == "":
+		return fmt.Errorf("give the code: --zip <file>, or --from-version <number> to take it from a version the function keeps")
+	case strings.TrimSpace(flags.runtime) == "":
+		return fmt.Errorf("--runtime is required with --zip")
+	default:
+		size, err := checkZip(flags.zip)
+		if err != nil {
+			return err
+		}
+		zipSize = size
 	}
 	config, err := buildConfig(cmd, flags)
-	if err != nil {
-		return err
-	}
-	configJson, err := json.Marshal(config)
-	if err != nil {
-		return err
-	}
-	body, err := newUploadBody(flags.zip, zipSize, configJson)
 	if err != nil {
 		return err
 	}
@@ -101,6 +116,29 @@ func runDeploy(cmd *cobra.Command, deps *command.Deps, name string, flags *deplo
 		return err
 	}
 	existing, exists, err := find(ctx, client, name)
+	if err != nil {
+		return err
+	}
+	if fromVersion && !exists {
+		return fmt.Errorf("function %q does not exist: --from-version makes a version of a function that is there; create it with --zip", name)
+	}
+	if fromVersion {
+		versionId, err := versionIdOf(ctx, client, &existing, source)
+		if err != nil {
+			return err
+		}
+		config.FromVersionId = &versionId
+	}
+	configJson, err := json.Marshal(config)
+	if err != nil {
+		return err
+	}
+	var body *uploadBody
+	if fromVersion {
+		body, err = newConfigOnlyBody(configJson)
+	} else {
+		body, err = newUploadBody(flags.zip, zipSize, configJson)
+	}
 	if err != nil {
 		return err
 	}
@@ -121,7 +159,11 @@ func runDeploy(cmd *cobra.Command, deps *command.Deps, name string, flags *deplo
 		}
 	}
 
-	deps.Printer.Message("Uploading %s (%d bytes) as a new version of %s...", filepath.Base(flags.zip), zipSize, name)
+	if fromVersion {
+		deps.Printer.Message("Making a new version of %s from the code of version %s...", name, flags.fromVersion)
+	} else {
+		deps.Printer.Message("Uploading %s (%d bytes) as a new version of %s...", filepath.Base(flags.zip), zipSize, name)
+	}
 	versionId, err := uploadVersion(ctx, deps, id, body)
 	if err != nil {
 		return err
@@ -175,9 +217,10 @@ func checkZip(path string) (int64, error) {
 }
 
 // versionConfig is the config part of the upload. A field the customer left out is not sent, so the API's default
-// applies.
+// applies; with FromVersionId, the runtime and the handler left out are those of that version.
 type versionConfig struct {
-	Runtime        string                                           `json:"runtime"`
+	Runtime        string                                           `json:"runtime,omitempty"`
+	FromVersionId  *string                                          `json:"fromVersionId,omitempty"`
 	Handler        *string                                          `json:"handler,omitempty"`
 	MemoryMiB      *int32                                           `json:"memoryMiB,omitempty"`
 	TimeoutSeconds *int32                                           `json:"timeoutSeconds,omitempty"`
@@ -187,9 +230,12 @@ type versionConfig struct {
 }
 
 func buildConfig(cmd *cobra.Command, flags *deployFlags) (*versionConfig, error) {
-	config := &versionConfig{Runtime: flags.runtime}
-	if strings.TrimSpace(flags.runtime) == "" {
-		return nil, fmt.Errorf("--runtime is empty")
+	config := &versionConfig{}
+	if cmd.Flags().Changed("runtime") {
+		if strings.TrimSpace(flags.runtime) == "" {
+			return nil, fmt.Errorf("--runtime is empty")
+		}
+		config.Runtime = flags.runtime
 	}
 	if cmd.Flags().Changed("handler") {
 		config.Handler = &flags.handler
@@ -287,6 +333,55 @@ func secretVersion(text string) (any, error) {
 	return nil, fmt.Errorf("the secret version %q must be `latest` or a positive whole number", text)
 }
 
+// versionRef is what --from-version said: a number of the function's own, or the id of a version.
+type versionRef struct {
+	number int32
+	id     string
+}
+
+var versionNumberText = regexp.MustCompile(`^[1-9][0-9]{0,8}$`)
+var versionIdText = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+func parseVersionRef(text string) (versionRef, error) {
+	if versionIdText.MatchString(text) {
+		return versionRef{id: strings.ToLower(text)}, nil
+	}
+	if versionNumberText.MatchString(text) {
+		number, err := strconv.ParseInt(text, 10, 32)
+		if err == nil {
+			return versionRef{number: int32(number)}, nil
+		}
+	}
+	return versionRef{}, fmt.Errorf("--from-version %q must be the number of a version (see `openvicloud function versions`) or its id", text)
+}
+
+// versionIdOf is the id of the version the flag names. An id is taken as it is: the server says whether the function
+// keeps it. A number is looked up in the versions the function keeps.
+func versionIdOf(ctx context.Context, client *api.ClientWithResponses, function *api.FunctionQueryResult, ref versionRef) (string, error) {
+	if ref.id != "" {
+		return ref.id, nil
+	}
+	response, err := client.TitanInfrastructureEndpointsFunctionListFunctionVersionsEndpointWithResponse(ctx, *function.Id)
+	if err != nil {
+		return "", err
+	}
+	if response.JSON200 == nil {
+		return "", output.Explain(api.ProblemOf(response.HTTPResponse, response.Body))
+	}
+	kept := []string{}
+	for _, v := range *response.JSON200 {
+		if v.Number == nil {
+			continue
+		}
+		if int32(*v.Number) == ref.number && v.Id != nil {
+			return *v.Id, nil
+		}
+		kept = append(kept, strconv.Itoa(int(*v.Number)))
+	}
+	return "", fmt.Errorf("function %s keeps no version %d (kept: %s): see `openvicloud function versions %s`",
+		output.Text(function.Name), ref.number, strings.Join(kept, ", "), output.Text(function.Name))
+}
+
 // chooseCluster is the cluster of a function that is created: the one named by --cluster, or the only function
 // cluster there is.
 func chooseCluster(ctx context.Context, client *api.ClientWithResponses, nameOrId string) (string, error) {
@@ -336,8 +431,9 @@ func createFunction(ctx context.Context, client *api.ClientWithResponses, name s
 }
 
 // uploadBody is the multipart body of a version upload, in pieces: everything before the zip, the zip (read from its
-// file at send time, never held in memory), everything after it. The pieces are fixed once, so every send of the same
-// upload carries the same bytes under the same boundary, as an Idempotency-Key retry requires.
+// file at send time, never held in memory), everything after it. A body with no zip (zip is empty) is the head alone.
+// The pieces are fixed once, so every send of the same upload carries the same bytes under the same boundary, as an
+// Idempotency-Key retry requires.
 type uploadBody struct {
 	contentType string
 	head, tail  []byte
@@ -378,9 +474,32 @@ func newUploadBody(zip string, zipSize int64, configJson []byte) (*uploadBody, e
 	}, nil
 }
 
+// newConfigOnlyBody is the body of a version made from the code of another: the config part and nothing else.
+func newConfigOnlyBody(configJson []byte) (*uploadBody, error) {
+	var framing bytes.Buffer
+	writer := multipart.NewWriter(&framing)
+	configHeader := textproto.MIMEHeader{}
+	configHeader.Set("Content-Disposition", `form-data; name="config"`)
+	configHeader.Set("Content-Type", "application/json")
+	part, err := writer.CreatePart(configHeader)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := part.Write(configJson); err != nil {
+		return nil, err
+	}
+	if err := writer.Close(); err != nil {
+		return nil, err
+	}
+	return &uploadBody{contentType: writer.FormDataContentType(), head: framing.Bytes(), length: int64(framing.Len())}, nil
+}
+
 // open is one send's reader: head, then the file, then tail; closing it closes the file. The length is known, so the
-// request is not chunked.
+// request is not chunked. A body with no zip is the head alone.
 func (b *uploadBody) open() (io.ReadCloser, error) {
+	if b.zip == "" {
+		return io.NopCloser(bytes.NewReader(b.head)), nil
+	}
 	file, err := os.Open(b.zip)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the zip %s: %w", b.zip, err)
@@ -398,8 +517,8 @@ type uploadReader struct {
 
 func (r *uploadReader) Close() error { return r.file.Close() }
 
-// uploadVersion sends the zip and its config as a new version of the function, again with the same key while the
-// answer is lost. It uses a client with its own, longer timeout: the others keep the default.
+// uploadVersion sends the zip and its config, or the config alone, as a new version of the function, again with the same
+// key while the answer is lost. It uses a client with its own, longer timeout: the others keep the default.
 func uploadVersion(ctx context.Context, deps *command.Deps, functionId string, body *uploadBody) (string, error) {
 	token, err := deps.AccessToken(ctx)
 	if err != nil {

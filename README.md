@@ -70,7 +70,11 @@ of UTF-8).
 
 `function deploy <name> --zip <file> --runtime <runtime>` creates the function if it does not exist, uploads the zip
 (at most 50 MiB) as a new version, makes it the running one, waits until the function is Active, and prints its URL
-on stdout; a failed deploy exits 1 with the reason. A secret's value is read from stdin only
+on stdout; a failed deploy exits 1 with the reason. `function deploy <name> --from-version <number>` takes the code of
+a version the function keeps (the number `function versions` lists, or its id) instead of a zip, for a new configuration or
+a rotated secret: the function must exist, and the runtime and handler are those of that version unless `--runtime` or
+`--handler` say others; memory, timeout, variables, secrets and schedule left out get the API's defaults, not that
+version's. A secret's value is read from stdin only
 (`printf %s "$DB_PASSWORD" | openvicloud function secret set db-password --value-stdin`), never from an argument;
 `function deploy --secret DB_PASSWORD=db-password:3` then hands that secret to the function. `function key set <function>`
 makes a key that locks the function's URL (callers send it in the `X-Function-Key` header) and prints it once: it
