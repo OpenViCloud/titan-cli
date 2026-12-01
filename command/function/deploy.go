@@ -36,9 +36,9 @@ var uploadTimeout = 10 * time.Minute
 
 type deployFlags struct {
 	zip, fromVersion, runtime, handler, schedule, cluster string
-	memory, functionTimeout                  int32
-	env, secrets                             []string
-	timeout                                  time.Duration
+	memory, functionTimeout                               int32
+	env, secrets                                          []string
+	timeout                                               time.Duration
 }
 
 func newDeploy(deps *command.Deps) *cobra.Command {
@@ -46,8 +46,9 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 	deploy := &cobra.Command{
 		Use:   "deploy <name> (--zip <file> --runtime <runtime> | --from-version <number>)",
 		Short: "Make a new version of a function and make it the running one",
-		Long: "Deploy a function: create it if it does not exist yet, upload the zip as a new version, make that version the\n" +
-			"running one, and wait until the function is Active. The function's URL is printed on stdout.\n" +
+		Long: "Deploy a function: create it if it does not exist yet, upload the zip (or take the code of an earlier version, below)\n" +
+			"as a new version, make that version the running one, and wait until the function is Active. The function's URL is\n" +
+			"printed on stdout.\n" +
 			"The zip is at most 50 MiB. Config is the version's own: a deploy that leaves --memory or --function-timeout out gets\n" +
 			"the API's defaults, not the previous version's values. --timeout is how long the command waits, not a setting of\n" +
 			"the function.\n" +
@@ -216,7 +217,7 @@ func checkZip(path string) (int64, error) {
 }
 
 // versionConfig is the config part of the upload. A field the customer left out is not sent, so the API's default
-// applies.
+// applies; with FromVersionId, the runtime and the handler left out are those of that version.
 type versionConfig struct {
 	Runtime        string                                           `json:"runtime,omitempty"`
 	FromVersionId  *string                                          `json:"fromVersionId,omitempty"`
@@ -430,7 +431,7 @@ func createFunction(ctx context.Context, client *api.ClientWithResponses, name s
 }
 
 // uploadBody is the multipart body of a version upload, in pieces: everything before the zip, the zip (read from its
-// file at send time, never held in memory), everything after it. The pieces are fixed once, so every send of the same
+// file at send time, never held in memory), everything after it. A body with no zip (zip is empty) is the head alone. The pieces are fixed once, so every send of the same
 // upload carries the same bytes under the same boundary, as an Idempotency-Key retry requires.
 type uploadBody struct {
 	contentType string
@@ -515,8 +516,8 @@ type uploadReader struct {
 
 func (r *uploadReader) Close() error { return r.file.Close() }
 
-// uploadVersion sends the zip and its config as a new version of the function, again with the same key while the
-// answer is lost. It uses a client with its own, longer timeout: the others keep the default.
+// uploadVersion sends the zip and its config, or the config alone, as a new version of the function, again with the same
+// key while the answer is lost. It uses a client with its own, longer timeout: the others keep the default.
 func uploadVersion(ctx context.Context, deps *command.Deps, functionId string, body *uploadBody) (string, error) {
 	token, err := deps.AccessToken(ctx)
 	if err != nil {

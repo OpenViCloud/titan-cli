@@ -1,8 +1,8 @@
 // Package function is `openvicloud function`: OVC Function deploys, their logs, secrets and URL keys (titan-ops
 // features/ovc-function/design.md, features/cli/design.md).
 //
-// A function is deployed as a version (a zip plus its config) and then made the running one; both steps and the
-// wait for Active are `function deploy`. Secret values and URL keys never travel on the command line.
+// A function is deployed as a version (a zip plus its config, or the config alone with `--from-version`) and then made the
+// running one; both steps and the wait for Active are `function deploy`. Secret values and URL keys never travel on the command line.
 package function
 
 import (
