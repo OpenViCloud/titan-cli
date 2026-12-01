@@ -568,3 +568,156 @@ func TestFunctionDeploy_TimeoutIsTheWait_FunctionTimeoutIsTheFunctionsOwnSeconds
 		t.Fatalf("err = %v: --timeout-wait is gone", err)
 	}
 }
+
+// FN-07 AC-5: a new version from the code of a version the function keeps, with no zip.
+
+const (
+	keptVersionId  = "7f000000-0000-4000-8000-0000000000d3"
+	olderVersionId = "7f000000-0000-4000-8000-0000000000d2"
+)
+
+// keptVersions are the versions the fake function keeps, newest first: numbers 3 and 2.
+func keptVersions() []map[string]any {
+	return []map[string]any{
+		{"id": keptVersionId, "number": 3, "runtime": "python3.15", "memoryMiB": 256, "timeoutSeconds": 30, "schedule": nil, "createdAt": "2026-11-29T10:00:00Z"},
+		{"id": olderVersionId, "number": 2, "runtime": "python3.15", "memoryMiB": 128, "timeoutSeconds": 10, "schedule": nil, "createdAt": "2026-11-28T10:00:00Z"},
+	}
+}
+
+func TestFunctionDeploy_FromVersion_MakesAVersionOfTheCodeOfThatNumber_WithNoZip_ThenDeploysIt(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.versions = keptVersions()
+	h.fn.reads[helloFnId] = []map[string]any{fnState("Deploying", oldVersionId, newVersionId, nil), activeOnNew()}
+
+	err := h.run("function", "deploy", "hello", "--from-version", "3", "--memory", "512", "--env", "MODE=prod",
+		"--secret", "DB_PASSWORD=db-password")
+
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	if len(h.fn.writes) != 2 || h.fn.writes[0].Path != "/v1/tenant/functions/"+helloFnId+"/versions" ||
+		h.fn.writes[1].Path != "/v1/tenant/functions/"+helloFnId+"/deploy" || h.fn.writes[1].Body["versionId"] != newVersionId {
+		t.Fatalf("writes = %+v, want the version, then its deploy, and no create", h.fn.writes)
+	}
+	upload := h.fn.uploads[0]
+	if upload.HasCode {
+		t.Fatalf("the upload carries a code part: %+v", upload)
+	}
+	want := `{"env":{"MODE":"prod"},"fromVersionId":"` + keptVersionId + `","memoryMiB":512,` +
+		`"secrets":{"DB_PASSWORD":{"secret":"db-password","version":"latest"}}}`
+	if got := jsonOf(upload.Config); got != want {
+		t.Fatalf("config = %s\nwant     %s", got, want)
+	}
+	if !strings.HasPrefix(upload.ContentType, "multipart/form-data; boundary=") || upload.ConfigContentType != "application/json" ||
+		upload.IdempotencyKey == "" || upload.ContentLength <= 0 || len(upload.TransferEncoding) != 0 {
+		t.Fatalf("upload = %+v", upload)
+	}
+	if h.stdout.String() != helloUrl+"\n" {
+		t.Fatalf("stdout = %q, want only the URL", h.stdout.String())
+	}
+}
+
+func TestFunctionDeploy_FromVersion_ByItsId_NeedsNoListOfVersions(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+
+	err := h.run("function", "deploy", "hello", "--from-version", keptVersionId)
+
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	if got := jsonOf(h.fn.uploads[0].Config); got != `{"fromVersionId":"`+keptVersionId+`"}` {
+		t.Fatalf("config = %s", got)
+	}
+	for _, request := range h.fn.requests {
+		if strings.HasSuffix(request, "/versions") && strings.HasPrefix(request, "GET") {
+			t.Fatalf("requests = %v: an id needs no list", h.fn.requests)
+		}
+	}
+}
+
+func TestFunctionDeploy_FromVersion_WithARuntimeAndAHandler_SendsThem(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.versions = keptVersions()
+	h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+
+	err := h.run("function", "deploy", "hello", "--from-version", "2", "--runtime", "python3.16", "--handler", "app.run")
+
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	want := `{"fromVersionId":"` + olderVersionId + `","handler":"app.run","runtime":"python3.16"}`
+	if got := jsonOf(h.fn.uploads[0].Config); got != want {
+		t.Fatalf("config = %s\nwant     %s", got, want)
+	}
+}
+
+func TestFunctionDeploy_FromVersion_Refusals_HappenBeforeAnyRequest(t *testing.T) {
+	zip := writeZip(t, []byte("zip"))
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"the zip and a version", []string{"--zip", zip, "--runtime", "r", "--from-version", "3"}, "--zip"},
+		{"neither", []string{"--runtime", "r"}, "--from-version"},
+		{"version zero", []string{"--from-version", "0"}, "--from-version"},
+		{"version negative", []string{"--from-version", "-1"}, "--from-version"},
+		{"version a word", []string{"--from-version", "latest"}, "--from-version"},
+		{"version empty", []string{"--from-version", ""}, "--from-version"},
+		{"the zip alone still needs its runtime", []string{"--zip", zip}, "--runtime"},
+	}
+	for _, c := range cases {
+		h := newFnHarness(t)
+
+		err := h.run(append([]string{"function", "deploy", "hello"}, c.args...)...)
+
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want it to contain %q", c.name, err, c.want)
+		}
+		if len(h.fn.requests) != 0 {
+			t.Errorf("%s: requests = %v, want none", c.name, h.fn.requests)
+		}
+	}
+}
+
+func TestFunctionDeploy_FromVersion_OfAFunctionThatIsNotThere_OrANumberItDoesNotKeep_WritesNothing(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"no such function", []string{"function", "deploy", "ghost", "--from-version", "3"}, "ghost"},
+		{"a number not kept", []string{"function", "deploy", "hello", "--from-version", "9"}, "kept: 3, 2"},
+	}
+	for _, c := range cases {
+		h := newFnHarness(t)
+		h.fn.versions = keptVersions()
+
+		err := h.run(c.args...)
+
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want it to contain %q", c.name, err, c.want)
+		}
+		if len(h.fn.writes) != 0 || len(h.fn.uploads) != 0 {
+			t.Errorf("%s: writes = %+v, want none: nothing is created and nothing is uploaded", c.name, h.fn.writes)
+		}
+	}
+}
+
+func TestFunctionDeploy_FromVersion_TheServerRefusesTheVersion_IsExplained_AndNothingIsDeployed(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.refusals["POST /v1/tenant/functions/{id}/versions"] = refusal{status: 404,
+		body: `{"status":404,"title":"Function version not found.","code":"FUNCTION_VERSION_NOT_FOUND"}`}
+
+	err := h.run("function", "deploy", "hello", "--from-version", keptVersionId)
+
+	if err == nil || !strings.Contains(err.Error(), "does not exist, or was discarded") {
+		t.Fatalf("err = %v", err)
+	}
+	for _, write := range h.fn.writes {
+		if strings.HasSuffix(write.Path, "/deploy") {
+			t.Fatalf("writes = %+v: a version that was not made is not deployed", h.fn.writes)
+		}
+	}
+}

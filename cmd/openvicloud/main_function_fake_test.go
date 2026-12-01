@@ -34,6 +34,7 @@ type recordedUpload struct {
 	TransferEncoding  []string
 	ConfigContentType string
 	Config            map[string]any
+	HasCode           bool
 	CodeFilename      string
 	CodeContentType   string
 	CodeBytes         int64
@@ -191,6 +192,7 @@ func (f *fakeFunctions) upload(w http.ResponseWriter, r *http.Request) {
 				upload.ConfigContentType = part.Header.Get("Content-Type")
 				json.NewDecoder(part).Decode(&upload.Config)
 			case "code":
+				upload.HasCode = true
 				upload.CodeFilename = part.FileName()
 				upload.CodeContentType = part.Header.Get("Content-Type")
 				hash := sha256.New()
