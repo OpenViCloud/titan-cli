@@ -340,8 +340,8 @@ func TestFunctionVersions_ListsEachVersion_MarkingTheRunningAndTheDeployingOne(t
 	h := newFnHarness(t)
 	h.fn.functions = []map[string]any{fnState("Deploying", oldVersionId, newVersionId, nil)}
 	h.fn.versions = []map[string]any{
-		{"id": newVersionId, "number": 2, "runtime": "python3.15", "memoryMiB": 256, "timeoutSeconds": 30, "schedule": "*/5 * * * *", "createdAt": "2026-11-29T10:00:00Z"},
-		{"id": oldVersionId, "number": 1, "runtime": "python3.15", "memoryMiB": 128, "timeoutSeconds": 10, "schedule": nil, "createdAt": "2026-11-28T10:00:00Z"},
+		{"id": newVersionId, "number": 2, "runtime": "python3.15", "memoryMiB": 256, "timeoutSeconds": 30, "minInstances": 2, "maxInstances": 7, "schedule": "*/5 * * * *", "createdAt": "2026-11-29T10:00:00Z"},
+		{"id": oldVersionId, "number": 1, "runtime": "python3.15", "memoryMiB": 128, "timeoutSeconds": 10, "minInstances": 0, "maxInstances": 10, "schedule": nil, "createdAt": "2026-11-28T10:00:00Z"},
 	}
 
 	err := h.run("function", "versions", "hello")
@@ -363,6 +363,17 @@ func TestFunctionVersions_ListsEachVersion_MarkingTheRunningAndTheDeployingOne(t
 	}
 	if !strings.Contains(oldLine, "running") || !strings.Contains(oldLine, "128") {
 		t.Fatalf("old version line = %q", oldLine)
+	}
+	// MIN and MAX follow TIMEOUT S; the old version is one from before the feature, which the API answers with 0 and 10.
+	header := strings.Fields(strings.Split(h.stdout.String(), "\n")[0])
+	if strings.Join(header, " ") != "NUMBER ID STATE RUNTIME MEMORY MIB TIMEOUT S MIN MAX SCHEDULE CREATED" {
+		t.Fatalf("header = %q", header)
+	}
+	if got := strings.Join(strings.Fields(newLine)[4:8], " "); got != "256 30 2 7" {
+		t.Fatalf("new version memory, timeout, min, max = %q", got)
+	}
+	if got := strings.Join(strings.Fields(oldLine)[4:8], " "); got != "128 10 0 10" {
+		t.Fatalf("old version memory, timeout, min, max = %q", got)
 	}
 }
 

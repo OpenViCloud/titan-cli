@@ -16,18 +16,19 @@ var knownCodes = map[string]string{
 
 	// Functions (titan-ops features/ovc-function/design.md, the error code table). FUNCTION_SECRET_IN_USE has no
 	// sentence here: the API's title names the functions that still use the secret, which is what the customer needs.
-	"FUNCTION_NOT_FOUND":             "there is no such function in your tenant: see `openvicloud function list`",
-	"FUNCTION_VERSION_NOT_FOUND":     "that version of the function does not exist, or was discarded (only the newest versions are kept): see `openvicloud function versions`",
-	"FUNCTION_QUOTA_EXCEEDED":        "your tenant has reached its limit of functions: delete one you no longer need",
-	"FUNCTION_RUNTIME_NOT_USABLE":    "that runtime cannot take this version: it is unknown, past its support end date, or not available on the function's cluster",
-	"FUNCTION_CODE_INVALID":          "the zip was refused: it must hold the runtime's entry file (a Go function needs an executable `bootstrap`) and no symlinks, absolute paths or `..` paths",
-	"FUNCTION_CODE_TOO_LARGE":        "the zip is larger than the 50 MiB limit",
-	"FUNCTION_ARTIFACT_UNAVAILABLE":  "the store for function code is not answering: try again in a few minutes",
-	"FUNCTION_SECRET_NOT_FOUND":      "a function secret does not exist in your tenant, or the secret version does not: see `openvicloud function secret list`",
-	"FUNCTION_SECRET_EXISTS":         "a function secret with that name already exists in your tenant",
-	"FUNCTION_SECRET_QUOTA_EXCEEDED": "your tenant has reached its limit of function secrets: delete one you no longer use",
-	"FUNCTION_LOGS_UNAVAILABLE":      "the log store is not answering: try again in a few minutes",
-	"FUNCTION_KEY_UNSUPPORTED":       "the runtime of this function's version does not check a URL key (Go does not): use a runtime that does, or leave the function without a key",
+	"FUNCTION_NOT_FOUND":               "there is no such function in your tenant: see `openvicloud function list`",
+	"FUNCTION_VERSION_NOT_FOUND":       "that version of the function does not exist, or was discarded (only the newest versions are kept): see `openvicloud function versions`",
+	"FUNCTION_QUOTA_EXCEEDED":          "your tenant has reached its limit of functions: delete one you no longer need",
+	"FUNCTION_RUNTIME_NOT_USABLE":      "that runtime cannot take this version: it is unknown, past its support end date, or not available on the function's cluster",
+	"FUNCTION_CODE_INVALID":            "the zip was refused: it must hold the runtime's entry file (a Go function needs an executable `bootstrap`) and no symlinks, absolute paths or `..` paths",
+	"FUNCTION_CODE_TOO_LARGE":          "the zip is larger than the 50 MiB limit",
+	"FUNCTION_ARTIFACT_UNAVAILABLE":    "the store for function code is not answering: try again in a few minutes",
+	"FUNCTION_SECRET_NOT_FOUND":        "a function secret does not exist in your tenant, or the secret version does not: see `openvicloud function secret list`",
+	"FUNCTION_SECRET_EXISTS":           "a function secret with that name already exists in your tenant",
+	"FUNCTION_SECRET_QUOTA_EXCEEDED":   "your tenant has reached its limit of function secrets: delete one you no longer use",
+	"FUNCTION_LOGS_UNAVAILABLE":        "the log store is not answering: try again in a few minutes",
+	"FUNCTION_INSTANCE_QUOTA_EXCEEDED": "your tenant's functions together may keep at most 10 instances running: lower the minimum of one of them, or deploy with fewer kept instances",
+	"FUNCTION_KEY_UNSUPPORTED":         "the runtime of this function's version does not check a URL key (Go does not): use a runtime that does, or leave the function without a key",
 }
 
 // Explain is the error a command returns for an API answer that was not a success.

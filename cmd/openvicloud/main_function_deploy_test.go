@@ -35,7 +35,7 @@ func TestFunctionDeploy_NewFunction_CreatesItUploadsDeploysWaitsAndPrintsTheUrl(
 	zip := writeZip(t, []byte("PK-the-zip-bytes"))
 
 	err := h.run("function", "deploy", "web", "--zip", zip, "--runtime", "python3.15", "--handler", "main.handler",
-		"--memory", "256", "--function-timeout", "30", "--schedule", "*/5 * * * *", "--env", "MODE=prod", "--env", "FORMULA=a=b",
+		"--memory", "256", "--function-timeout", "30", "--min-instances", "1", "--max-instances", "5", "--schedule", "*/5 * * * *", "--env", "MODE=prod", "--env", "FORMULA=a=b",
 		"--secret", "DB_PASSWORD=db-password:3", "--secret", "API_TOKEN=api-token")
 
 	if err != nil {
@@ -68,8 +68,8 @@ func TestFunctionDeploy_NewFunction_CreatesItUploadsDeploysWaitsAndPrintsTheUrl(
 	if upload.ConfigContentType != "application/json" {
 		t.Fatalf("config part content type = %q", upload.ConfigContentType)
 	}
-	wantConfig := `{"env":{"FORMULA":"a=b","MODE":"prod"},"handler":"main.handler","memoryMiB":256,` +
-		`"runtime":"python3.15","schedule":"*/5 * * * *",` +
+	wantConfig := `{"env":{"FORMULA":"a=b","MODE":"prod"},"handler":"main.handler","maxInstances":5,"memoryMiB":256,` +
+		`"minInstances":1,"runtime":"python3.15","schedule":"*/5 * * * *",` +
 		`"secrets":{"API_TOKEN":{"secret":"api-token","version":"latest"},"DB_PASSWORD":{"secret":"db-password","version":3}},"timeoutSeconds":30}`
 	if got := jsonOf(upload.Config); got != wantConfig {
 		t.Fatalf("config = %s\nwant     %s", got, wantConfig)
@@ -103,6 +103,57 @@ func TestFunctionDeploy_FlagsLeftOut_AreNotSent(t *testing.T) {
 	}
 	if got := jsonOf(h.fn.uploads[0].Config); got != `{"runtime":"go1.x"}` {
 		t.Fatalf("config = %s, want only the runtime", got)
+	}
+}
+
+func TestFunctionDeploy_MinInstancesZero_IsSent_AsZero(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+
+	err := h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "go1.x", "--min-instances", "0")
+
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	if got := jsonOf(h.fn.uploads[0].Config); got != `{"minInstances":0,"runtime":"go1.x"}` {
+		t.Fatalf("config = %s, want minInstances 0 sent", got)
+	}
+}
+
+func TestFunctionDeploy_OneOfTheInstanceFlags_SendsOnlyThatOne(t *testing.T) {
+	cases := []struct {
+		flag, value, want string
+	}{
+		{"--min-instances", "3", `{"minInstances":3,"runtime":"go1.x"}`},
+		{"--max-instances", "4", `{"maxInstances":4,"runtime":"go1.x"}`},
+	}
+	for _, c := range cases {
+		h := newFnHarness(t)
+		h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+
+		err := h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "go1.x", c.flag, c.value)
+
+		if err != nil {
+			t.Fatalf("function deploy %s: %v", c.flag, err)
+		}
+		if got := jsonOf(h.fn.uploads[0].Config); got != c.want {
+			t.Fatalf("%s: config = %s\nwant     %s", c.flag, got, c.want)
+		}
+	}
+}
+
+func TestFunctionDeploy_FromVersion_InstanceFlagsLeftOut_AreNotSent(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.versions = keptVersions()
+	h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+
+	err := h.run("function", "deploy", "hello", "--from-version", "3")
+
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	if got := jsonOf(h.fn.uploads[0].Config); got != `{"fromVersionId":"`+keptVersionId+`"}` {
+		t.Fatalf("config = %s, want only the source version", got)
 	}
 }
 
@@ -348,6 +399,11 @@ func TestFunctionDeploy_Refusals_HappenBeforeAnyRequest(t *testing.T) {
 		{"secret twice", []string{"--zip", zip, "--runtime", "r", "--secret", "A=db", "--secret", "A=other"}, "given twice"},
 		{"memory zero", []string{"--zip", zip, "--runtime", "r", "--memory", "0"}, "--memory"},
 		{"function timeout zero", []string{"--zip", zip, "--runtime", "r", "--function-timeout", "0"}, "--function-timeout"},
+		{"min instances negative", []string{"--zip", zip, "--runtime", "r", "--min-instances", "-1"}, "--min-instances"},
+		{"max instances zero", []string{"--zip", zip, "--runtime", "r", "--max-instances", "0"}, "--max-instances"},
+		{"max instances negative", []string{"--zip", zip, "--runtime", "r", "--max-instances", "-1"}, "--max-instances"},
+		{"min above max", []string{"--zip", zip, "--runtime", "r", "--min-instances", "5", "--max-instances", "3"}, "below --max-instances"},
+		{"min equal to max", []string{"--zip", zip, "--runtime", "r", "--min-instances", "2", "--max-instances", "2"}, "below --max-instances"},
 		{"wait timeout zero", []string{"--zip", zip, "--runtime", "r", "--timeout", "0s"}, "--timeout"},
 		{"wait timeout negative", []string{"--zip", zip, "--runtime", "r", "--timeout", "-1m"}, "--timeout"},
 		{"no runtime", []string{"--zip", zip}, "runtime"},
