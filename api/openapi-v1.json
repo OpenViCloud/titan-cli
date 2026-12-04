@@ -2537,8 +2537,7 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "config",
-                  "code"
+                  "config"
                 ],
                 "properties": {
                   "config": {
@@ -2546,7 +2545,7 @@
                   },
                   "code": {
                     "type": "string",
-                    "description": "The zip of the function\u0027s code, at most 50 MiB.",
+                    "description": "The zip of the function\u0027s code, at most 50 MiB. Left out when the config names fromVersionId.",
                     "format": "binary"
                   }
                 }
@@ -2737,6 +2736,37 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/FunctionRuntimeQueryResult"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/function-sizes": {
+      "get": {
+        "tags": [
+          "V1"
+        ],
+        "operationId": "TitanInfrastructureEndpointsCatalogListFunctionSizesEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FunctionSizeQueryResult"
                   }
                 }
               }
@@ -4927,6 +4957,14 @@
             "type": "integer",
             "format": "int32"
           },
+          "minInstances": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxInstances": {
+            "type": "integer",
+            "format": "int32"
+          },
           "codeSha256": {
             "type": "string"
           },
@@ -5048,6 +5086,21 @@
           "schedule": {
             "type": "string",
             "nullable": true
+          },
+          "fromVersionId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "minInstances": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "maxInstances": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         }
       },
@@ -5087,6 +5140,24 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          }
+        }
+      },
+      "FunctionSizeQueryResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "memoryMiB": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cpuMillicores": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pricePerHour": {
+            "type": "number",
+            "format": "decimal"
           }
         }
       },
@@ -5197,10 +5268,20 @@
             "type": "number",
             "format": "decimal"
           },
+          "functionCost": {
+            "type": "number",
+            "format": "decimal"
+          },
           "perVm": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VmCostSummaryLine"
+            }
+          },
+          "perFunction": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FunctionCostSummaryLine"
             }
           }
         }
@@ -5214,6 +5295,23 @@
             "format": "guid"
           },
           "vmName": {
+            "type": "string"
+          },
+          "totalCost": {
+            "type": "number",
+            "format": "decimal"
+          }
+        }
+      },
+      "FunctionCostSummaryLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resourceId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
             "type": "string"
           },
           "totalCost": {

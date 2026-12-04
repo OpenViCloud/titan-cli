@@ -37,6 +37,7 @@ var uploadTimeout = 10 * time.Minute
 type deployFlags struct {
 	zip, fromVersion, runtime, handler, schedule, cluster string
 	memory, functionTimeout                               int32
+	minInstances, maxInstances                            int32
 	env, secrets                                          []string
 	timeout                                               time.Duration
 }
@@ -49,13 +50,16 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 		Long: "Deploy a function: create it if it does not exist yet, upload the zip (or take the code of an earlier version, below)\n" +
 			"as a new version, make that version the running one, and wait until the function is Active. The function's URL is\n" +
 			"printed on stdout.\n" +
-			"The zip is at most 50 MiB. Config is the version's own: a deploy that leaves --memory or --function-timeout out gets\n" +
-			"the API's defaults, not the previous version's values. --timeout is how long the command waits, not a setting of\n" +
-			"the function.\n" +
+			"The zip is at most 50 MiB. Config is the version's own: a deploy that leaves --memory, --function-timeout or an\n" +
+			"instance count out gets the API's defaults, not the previous version's values. --min-instances (0 to 9, default\n" +
+			"0) is how many instances the function keeps running while idle, and --max-instances (1 to 10, default 10) the\n" +
+			"most it scales to; the minimum must be below the maximum, and the minimums of your tenant's functions together\n" +
+			"are at most 10. --timeout is how long the command waits, not a setting of the function.\n" +
 			"--from-version takes the code of a version the function keeps (its number in `function versions`, or its id)\n" +
 			"instead of a zip, for a new configuration or a rotated secret without sending the code again. The function must\n" +
 			"exist; the runtime and handler are those of that version unless --runtime or --handler say others; the rest of\n" +
-			"the config is again the new version's own.\n" +
+			"the config is again the new version's own: with --min-instances or --max-instances left out, the new version gets the\n" +
+			"API's defaults (0 and 10), not those of the version it takes the code from.\n" +
 			"A secret is named by the environment variable it fills: --secret DB_PASSWORD=db-password:3 (a version number, or\n" +
 			"`latest`, the default). Create secrets with `openvicloud function secret set`; their values are never on the\n" +
 			"command line.",
@@ -70,6 +74,8 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 	deploy.Flags().StringVar(&flags.handler, "handler", "", "the entry point, for example main.handler (Go has none)")
 	deploy.Flags().Int32Var(&flags.memory, "memory", 0, "memory in MiB (default: the API's)")
 	deploy.Flags().Int32Var(&flags.functionTimeout, "function-timeout", 0, "seconds a call of the function may run (default: the API's)")
+	deploy.Flags().Int32Var(&flags.minInstances, "min-instances", 0, "instances kept running while idle (default: the API's, 0)")
+	deploy.Flags().Int32Var(&flags.maxInstances, "max-instances", 0, "the most instances the function scales to (default: the API's, 10)")
 	deploy.Flags().StringVar(&flags.schedule, "schedule", "", "run on a schedule instead of on a URL call: five cron fields, in UTC")
 	deploy.Flags().StringArrayVar(&flags.env, "env", nil, "an environment variable, KEY=VALUE; repeat for several")
 	deploy.Flags().StringArrayVar(&flags.secrets, "secret", nil, "a secret as an environment variable, ENV=secret-name[:version]; repeat for several")
@@ -224,6 +230,8 @@ type versionConfig struct {
 	Handler        *string                                          `json:"handler,omitempty"`
 	MemoryMiB      *int32                                           `json:"memoryMiB,omitempty"`
 	TimeoutSeconds *int32                                           `json:"timeoutSeconds,omitempty"`
+	MinInstances   *int32                                           `json:"minInstances,omitempty"`
+	MaxInstances   *int32                                           `json:"maxInstances,omitempty"`
 	Env            map[string]string                                `json:"env,omitempty"`
 	Secrets        map[string]api.UploadFunctionVersionSecretConfig `json:"secrets,omitempty"`
 	Schedule       *string                                          `json:"schedule,omitempty"`
@@ -251,6 +259,22 @@ func buildConfig(cmd *cobra.Command, flags *deployFlags) (*versionConfig, error)
 			return nil, fmt.Errorf("--function-timeout must be a positive number of seconds")
 		}
 		config.TimeoutSeconds = &flags.functionTimeout
+	}
+	minGiven, maxGiven := cmd.Flags().Changed("min-instances"), cmd.Flags().Changed("max-instances")
+	if minGiven {
+		if flags.minInstances < 0 {
+			return nil, fmt.Errorf("--min-instances must be 0 or more")
+		}
+		config.MinInstances = &flags.minInstances
+	}
+	if maxGiven {
+		if flags.maxInstances < 1 {
+			return nil, fmt.Errorf("--max-instances must be 1 or more")
+		}
+		config.MaxInstances = &flags.maxInstances
+	}
+	if minGiven && maxGiven && flags.minInstances >= flags.maxInstances {
+		return nil, fmt.Errorf("--min-instances (%d) must be below --max-instances (%d)", flags.minInstances, flags.maxInstances)
 	}
 	if cmd.Flags().Changed("schedule") {
 		if strings.TrimSpace(flags.schedule) == "" {

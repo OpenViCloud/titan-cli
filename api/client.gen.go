@@ -382,6 +382,13 @@ type FirewallRuleQueryResult struct {
 // FirewallRuleStatus defines model for FirewallRuleStatus.
 type FirewallRuleStatus string
 
+// FunctionCostSummaryLine defines model for FunctionCostSummaryLine.
+type FunctionCostSummaryLine struct {
+	Name       *string      `json:"name,omitempty"`
+	ResourceId *string      `json:"resourceId,omitempty"`
+	TotalCost  *json.Number `json:"totalCost,omitempty"`
+}
+
 // FunctionLogLineQueryResult defines model for FunctionLogLineQueryResult.
 type FunctionLogLineQueryResult struct {
 	Message   *string    `json:"message,omitempty"`
@@ -437,6 +444,13 @@ type FunctionSecretVersionQueryResult struct {
 	Version   *int32     `json:"version,omitempty"`
 }
 
+// FunctionSizeQueryResult defines model for FunctionSizeQueryResult.
+type FunctionSizeQueryResult struct {
+	CpuMillicores *int32       `json:"cpuMillicores,omitempty"`
+	MemoryMiB     *int32       `json:"memoryMiB,omitempty"`
+	PricePerHour  *json.Number `json:"pricePerHour,omitempty"`
+}
+
 // FunctionStatus defines model for FunctionStatus.
 type FunctionStatus string
 
@@ -448,7 +462,9 @@ type FunctionVersionQueryResult struct {
 	Env            *map[string]string                           `json:"env,omitempty"`
 	Handler        *string                                      `json:"handler"`
 	Id             *string                                      `json:"id,omitempty"`
+	MaxInstances   *int32                                       `json:"maxInstances,omitempty"`
 	MemoryMiB      *int32                                       `json:"memoryMiB,omitempty"`
+	MinInstances   *int32                                       `json:"minInstances,omitempty"`
 	Number         *int32                                       `json:"number,omitempty"`
 	Runtime        *string                                      `json:"runtime,omitempty"`
 	Schedule       *string                                      `json:"schedule"`
@@ -646,12 +662,14 @@ type TemplateQueryResult struct {
 
 // TenantBillingSummaryQueryResult defines model for TenantBillingSummaryQueryResult.
 type TenantBillingSummaryQueryResult struct {
-	ComputeCost *json.Number         `json:"computeCost,omitempty"`
-	Currency    *string              `json:"currency,omitempty"`
-	Month       *string              `json:"month,omitempty"`
-	PerVm       *[]VmCostSummaryLine `json:"perVm,omitempty"`
-	StorageCost *json.Number         `json:"storageCost,omitempty"`
-	TotalCost   *json.Number         `json:"totalCost,omitempty"`
+	ComputeCost  *json.Number               `json:"computeCost,omitempty"`
+	Currency     *string                    `json:"currency,omitempty"`
+	FunctionCost *json.Number               `json:"functionCost,omitempty"`
+	Month        *string                    `json:"month,omitempty"`
+	PerFunction  *[]FunctionCostSummaryLine `json:"perFunction,omitempty"`
+	PerVm        *[]VmCostSummaryLine       `json:"perVm,omitempty"`
+	StorageCost  *json.Number               `json:"storageCost,omitempty"`
+	TotalCost    *json.Number               `json:"totalCost,omitempty"`
 }
 
 // TenantMemberQueryResult defines model for TenantMemberQueryResult.
@@ -715,8 +733,11 @@ type UploadFunctionVersionCommandResult struct {
 // UploadFunctionVersionConfig defines model for UploadFunctionVersionConfig.
 type UploadFunctionVersionConfig struct {
 	Env            *map[string]*string                            `json:"env"`
+	FromVersionId  *string                                        `json:"fromVersionId"`
 	Handler        *string                                        `json:"handler"`
+	MaxInstances   *int32                                         `json:"maxInstances"`
 	MemoryMiB      *int32                                         `json:"memoryMiB"`
+	MinInstances   *int32                                         `json:"minInstances"`
 	Runtime        *string                                        `json:"runtime"`
 	Schedule       *string                                        `json:"schedule"`
 	Secrets        *map[string]*UploadFunctionVersionSecretConfig `json:"secrets"`
@@ -937,8 +958,8 @@ type TitanInfrastructureEndpointsFunctionGetFunctionLogsEndpointParams struct {
 
 // TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointMultipartBody defines parameters for TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpoint.
 type TitanInfrastructureEndpointsFunctionUploadFunctionVersionEndpointMultipartBody struct {
-	// Code The zip of the function's code, at most 50 MiB.
-	Code   openapi_types.File          `json:"code"`
+	// Code The zip of the function's code, at most 50 MiB. Left out when the config names fromVersionId.
+	Code   *openapi_types.File         `json:"code,omitempty"`
 	Config UploadFunctionVersionConfig `json:"config"`
 }
 
@@ -1172,6 +1193,9 @@ type ClientInterface interface {
 
 	// TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpoint request
 	TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsCatalogListFunctionSizesEndpoint request
+	TitanInfrastructureEndpointsCatalogListFunctionSizesEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// TitanInfrastructureEndpointsLegalRecordAcceptanceEndpoint request
 	TitanInfrastructureEndpointsLegalRecordAcceptanceEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1480,6 +1504,18 @@ func (c *Client) TitanInfrastructureEndpointsCatalogListFunctionClustersEndpoint
 
 func (c *Client) TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsCatalogListFunctionSizesEndpoint(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsCatalogListFunctionSizesEndpointRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -2766,6 +2802,33 @@ func NewTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointRequest(s
 	}
 
 	operationPath := fmt.Sprintf("/v1/function-runtimes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsCatalogListFunctionSizesEndpointRequest generates requests for TitanInfrastructureEndpointsCatalogListFunctionSizesEndpoint
+func NewTitanInfrastructureEndpointsCatalogListFunctionSizesEndpointRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/function-sizes")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -5909,6 +5972,9 @@ type ClientWithResponsesInterface interface {
 	// TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointWithResponse request
 	TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse, error)
 
+	// TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointWithResponse request
+	TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse, error)
+
 	// TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse request
 	TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse, error)
 
@@ -6250,6 +6316,28 @@ func (r TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse)
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r TitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]FunctionSizeQueryResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -7974,6 +8062,15 @@ func (c *ClientWithResponses) TitanInfrastructureEndpointsCatalogListFunctionRun
 	return ParseTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointResponse(rsp)
 }
 
+// TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointWithResponse request returning *TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsCatalogListFunctionSizesEndpoint(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse(rsp)
+}
+
 // TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse request returning *TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse
 func (c *ClientWithResponses) TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsLegalRecordAcceptanceEndpointResponse, error) {
 	rsp, err := c.TitanInfrastructureEndpointsLegalRecordAcceptanceEndpoint(ctx, reqEditors...)
@@ -8928,6 +9025,32 @@ func ParseTitanInfrastructureEndpointsCatalogListFunctionRuntimesEndpointRespons
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest []FunctionRuntimeQueryResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsCatalogListFunctionSizesEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []FunctionSizeQueryResult
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

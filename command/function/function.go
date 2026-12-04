@@ -274,9 +274,9 @@ func newVersions(deps *command.Deps) *cobra.Command {
 			rows := [][]string{}
 			for _, v := range versions {
 				rows = append(rows, []string{output.Int(v.Number), output.Text(v.Id), versionState(&found, v.Id), output.Text(v.Runtime),
-					output.Int(v.MemoryMiB), output.Int(v.TimeoutSeconds), output.Text(v.Schedule), output.Time(v.CreatedAt)})
+					output.Int(v.MemoryMiB), output.Int(v.TimeoutSeconds), output.Int(v.MinInstances), output.Int(v.MaxInstances), output.Text(v.Schedule), output.Time(v.CreatedAt)})
 			}
-			return deps.Printer.Table([]string{"NUMBER", "ID", "STATE", "RUNTIME", "MEMORY MIB", "TIMEOUT S", "SCHEDULE", "CREATED"}, rows, versions)
+			return deps.Printer.Table([]string{"NUMBER", "ID", "STATE", "RUNTIME", "MEMORY MIB", "TIMEOUT S", "MIN", "MAX", "SCHEDULE", "CREATED"}, rows, versions)
 		},
 	}
 }
