@@ -50,11 +50,11 @@ func newDeploy(deps *command.Deps) *cobra.Command {
 		Long: "Deploy a function: create it if it does not exist yet, upload the zip (or take the code of an earlier version, below)\n" +
 			"as a new version, make that version the running one, and wait until the function is Active. The function's URL is\n" +
 			"printed on stdout.\n" +
-			"The zip is at most 50 MiB. Config is the version's own: a deploy that leaves --memory or --function-timeout out gets\n" +
-			"the API's defaults, not the previous version's values. --min-instances (0 to 9, default 0) is how many instances the\n" +
-			"function keeps running while idle, and --max-instances (1 to 10, default 10) the most it scales to; the minimum\n" +
-			"must be below the maximum, and your tenant's functions together may keep at most 10 instances running. --timeout\n" +
-			"is how long the command waits, not a setting of the function.\n" +
+			"The zip is at most 50 MiB. Config is the version's own: a deploy that leaves --memory, --function-timeout or an\n" +
+			"instance count out gets the API's defaults, not the previous version's values. --min-instances (0 to 9, default\n" +
+			"0) is how many instances the function keeps running while idle, and --max-instances (1 to 10, default 10) the\n" +
+			"most it scales to; the minimum must be below the maximum, and the minimums of your tenant's functions together\n" +
+			"are at most 10. --timeout is how long the command waits, not a setting of the function.\n" +
 			"--from-version takes the code of a version the function keeps (its number in `function versions`, or its id)\n" +
 			"instead of a zip, for a new configuration or a rotated secret without sending the code again. The function must\n" +
 			"exist; the runtime and handler are those of that version unless --runtime or --handler say others; the rest of\n" +

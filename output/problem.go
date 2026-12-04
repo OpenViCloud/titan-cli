@@ -27,7 +27,7 @@ var knownCodes = map[string]string{
 	"FUNCTION_SECRET_EXISTS":           "a function secret with that name already exists in your tenant",
 	"FUNCTION_SECRET_QUOTA_EXCEEDED":   "your tenant has reached its limit of function secrets: delete one you no longer use",
 	"FUNCTION_LOGS_UNAVAILABLE":        "the log store is not answering: try again in a few minutes",
-	"FUNCTION_INSTANCE_QUOTA_EXCEEDED": "your tenant's functions together may keep at most 10 instances running: lower the minimum of one of them, or deploy with fewer kept instances",
+	"FUNCTION_INSTANCE_QUOTA_EXCEEDED": "the minimums of your tenant's functions together are at most 10 instances: lower the minimum of one of them, or deploy with fewer kept instances",
 	"FUNCTION_KEY_UNSUPPORTED":         "the runtime of this function's version does not check a URL key (Go does not): use a runtime that does, or leave the function without a key",
 }
 
