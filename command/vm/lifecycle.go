@@ -140,8 +140,7 @@ func newCreate(deps *command.Deps) *cobra.Command {
 		Short: "Create a VM",
 		Long: "Create a VM. Network, template, size and SSH keys are given by name or id: see `openvicloud template list`,\n" +
 			"`openvicloud size list`, `openvicloud ssh-key list`. Without an SSH key you cannot log in over SSH (add one later\n" +
-			"with `vm add-ssh-key`); with --console-password-stdin you can log in as ubuntu on the VM's console, in the\n" +
-			"Console tab of the portal.\n" +
+			"with `vm add-ssh-key`); the Console tab of the portal opens a shell on the running VM with no key or password.\n" +
 			"--user-data takes cloud-init user data from a file, never from the command line: it is typically several\n" +
 			"lines and too long for a shell argument.",
 		Args: cobra.ExactArgs(1),
@@ -216,7 +215,7 @@ func newCreate(deps *command.Deps) *cobra.Command {
 	create.Flags().StringArrayVar(&sshKeys, "ssh-key", nil, "SSH key name or id to install; repeat for several keys")
 	create.Flags().Int32Var(&diskSizeGb, "disk-size", 0, "disk size in GB (default: the template's)")
 	create.Flags().BoolVar(&consolePasswordStdin, "console-password-stdin", false,
-		"read a console password (12 to 72 characters) from stdin, to log in as ubuntu on the VM's console")
+		"deprecated, the portal's console asks for no password: read a password (12 to 72 characters) from stdin and set it for user ubuntu in the VM")
 	create.Flags().StringVar(&userDataFile, "user-data", "",
 		"file holding cloud-init user data, sent exactly as written; at most 32768 bytes of UTF-8")
 	for _, name := range []string{"cluster", "network", "template", "size"} {
