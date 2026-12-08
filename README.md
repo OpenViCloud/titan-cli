@@ -58,8 +58,9 @@ no browser login is needed then.
 `create`, `start`, `stop` and `delete` take `--wait` to return only once the request is done. `vm add-ssh-key` is the
 other way round: it waits by default (same `--timeout`), and `--no-wait` returns right after sending the request.
 The function commands wait like this: `function deploy` always waits until the function is Active (`--timeout` is how
-long; `--function-timeout` is the function's own seconds per call); `function key set` and `function key remove` wait
-by default, but only on a function that has run a version (a function with no running version stores the key at once
+long; `--function-timeout` is the seconds a call to the function's URL may last, 15 to 60, and `--cron-timeout`,
+only with `--schedule`, the seconds one run of the schedule may last, 15 to 300); `function key set` and
+`function key remove` wait by default, but only on a function that has run a version (a function with no running version stores the key at once
 and does not wait); `--no-wait` returns at once and `--timeout` sets how long to wait; `function delete` waits only
 with `--wait` (and `--timeout`).
 Commands that print a result take `-o json`; commands that print no result (such as `vm delete`, `function delete`,

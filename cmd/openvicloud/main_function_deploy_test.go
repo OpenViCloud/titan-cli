@@ -399,6 +399,8 @@ func TestFunctionDeploy_Refusals_HappenBeforeAnyRequest(t *testing.T) {
 		{"secret twice", []string{"--zip", zip, "--runtime", "r", "--secret", "A=db", "--secret", "A=other"}, "given twice"},
 		{"memory zero", []string{"--zip", zip, "--runtime", "r", "--memory", "0"}, "--memory"},
 		{"function timeout zero", []string{"--zip", zip, "--runtime", "r", "--function-timeout", "0"}, "--function-timeout"},
+		{"cron timeout zero", []string{"--zip", zip, "--runtime", "r", "--schedule", "* * * * *", "--cron-timeout", "0"}, "--cron-timeout"},
+		{"cron timeout without a schedule", []string{"--zip", zip, "--runtime", "r", "--cron-timeout", "120"}, "give --schedule too"},
 		{"min instances negative", []string{"--zip", zip, "--runtime", "r", "--min-instances", "-1"}, "--min-instances"},
 		{"max instances zero", []string{"--zip", zip, "--runtime", "r", "--max-instances", "0"}, "--max-instances"},
 		{"max instances negative", []string{"--zip", zip, "--runtime", "r", "--max-instances", "-1"}, "--max-instances"},
@@ -594,6 +596,30 @@ func TestFunctionDeploy_DeployRefused_ExplainsTheCode(t *testing.T) {
 
 	if err == nil || !strings.Contains(err.Error(), "(FUNCTION_RUNTIME_NOT_USABLE)") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestFunctionDeploy_CronTimeoutIsSentWithTheScheduleAndApartFromTheFunctionTimeout(t *testing.T) {
+	h := newFnHarness(t)
+	h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+
+	err := h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "python3.15",
+		"--function-timeout", "45", "--schedule", "*/5 * * * *", "--cron-timeout", "240")
+
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	if got := jsonOf(h.fn.uploads[0].Config); got != `{"cronTimeoutSeconds":240,"runtime":"python3.15","schedule":"*/5 * * * *","timeoutSeconds":45}` {
+		t.Fatalf("config = %s", got)
+	}
+	h = newFnHarness(t)
+	h.fn.reads[helloFnId] = []map[string]any{activeOnNew()}
+	err = h.run("function", "deploy", "hello", "--zip", writeZip(t, []byte("zip")), "--runtime", "python3.15", "--schedule", "*/5 * * * *")
+	if err != nil {
+		t.Fatalf("function deploy: %v", err)
+	}
+	if got := jsonOf(h.fn.uploads[0].Config); got != `{"runtime":"python3.15","schedule":"*/5 * * * *"}` {
+		t.Fatalf("config = %s: a cron timeout left out is not sent", got)
 	}
 }
 
