@@ -301,7 +301,9 @@ type CreateSnapshotBody struct {
 
 // CreateVmCommand defines model for CreateVmCommand.
 type CreateVmCommand struct {
-	ClusterId          *string   `json:"clusterId"`
+	ClusterId *string `json:"clusterId"`
+
+	// ConsolePassword Deprecated, will be removed in a later version: the portal's console asks for no password. A password set for the user ubuntu in the new VM.
 	ConsolePassword    *string   `json:"consolePassword"`
 	DiskSizeGb         *int32    `json:"diskSizeGb"`
 	Name               string    `json:"name"`
@@ -456,20 +458,21 @@ type FunctionStatus string
 
 // FunctionVersionQueryResult defines model for FunctionVersionQueryResult.
 type FunctionVersionQueryResult struct {
-	CodeBytes      *int64                                       `json:"codeBytes,omitempty"`
-	CodeSha256     *string                                      `json:"codeSha256,omitempty"`
-	CreatedAt      *time.Time                                   `json:"createdAt,omitempty"`
-	Env            *map[string]string                           `json:"env,omitempty"`
-	Handler        *string                                      `json:"handler"`
-	Id             *string                                      `json:"id,omitempty"`
-	MaxInstances   *int32                                       `json:"maxInstances,omitempty"`
-	MemoryMiB      *int32                                       `json:"memoryMiB,omitempty"`
-	MinInstances   *int32                                       `json:"minInstances,omitempty"`
-	Number         *int32                                       `json:"number,omitempty"`
-	Runtime        *string                                      `json:"runtime,omitempty"`
-	Schedule       *string                                      `json:"schedule"`
-	Secrets        *map[string]FunctionVersionSecretQueryResult `json:"secrets,omitempty"`
-	TimeoutSeconds *int32                                       `json:"timeoutSeconds,omitempty"`
+	CodeBytes          *int64                                       `json:"codeBytes,omitempty"`
+	CodeSha256         *string                                      `json:"codeSha256,omitempty"`
+	CreatedAt          *time.Time                                   `json:"createdAt,omitempty"`
+	CronTimeoutSeconds *int32                                       `json:"cronTimeoutSeconds,omitempty"`
+	Env                *map[string]string                           `json:"env,omitempty"`
+	Handler            *string                                      `json:"handler"`
+	Id                 *string                                      `json:"id,omitempty"`
+	MaxInstances       *int32                                       `json:"maxInstances,omitempty"`
+	MemoryMiB          *int32                                       `json:"memoryMiB,omitempty"`
+	MinInstances       *int32                                       `json:"minInstances,omitempty"`
+	Number             *int32                                       `json:"number,omitempty"`
+	Runtime            *string                                      `json:"runtime,omitempty"`
+	Schedule           *string                                      `json:"schedule"`
+	Secrets            *map[string]FunctionVersionSecretQueryResult `json:"secrets,omitempty"`
+	TimeoutSeconds     *int32                                       `json:"timeoutSeconds,omitempty"`
 }
 
 // FunctionVersionSecretQueryResult defines model for FunctionVersionSecretQueryResult.
@@ -732,16 +735,17 @@ type UploadFunctionVersionCommandResult struct {
 
 // UploadFunctionVersionConfig defines model for UploadFunctionVersionConfig.
 type UploadFunctionVersionConfig struct {
-	Env            *map[string]*string                            `json:"env"`
-	FromVersionId  *string                                        `json:"fromVersionId"`
-	Handler        *string                                        `json:"handler"`
-	MaxInstances   *int32                                         `json:"maxInstances"`
-	MemoryMiB      *int32                                         `json:"memoryMiB"`
-	MinInstances   *int32                                         `json:"minInstances"`
-	Runtime        *string                                        `json:"runtime"`
-	Schedule       *string                                        `json:"schedule"`
-	Secrets        *map[string]*UploadFunctionVersionSecretConfig `json:"secrets"`
-	TimeoutSeconds *int32                                         `json:"timeoutSeconds"`
+	CronTimeoutSeconds *int32                                         `json:"cronTimeoutSeconds"`
+	Env                *map[string]*string                            `json:"env"`
+	FromVersionId      *string                                        `json:"fromVersionId"`
+	Handler            *string                                        `json:"handler"`
+	MaxInstances       *int32                                         `json:"maxInstances"`
+	MemoryMiB          *int32                                         `json:"memoryMiB"`
+	MinInstances       *int32                                         `json:"minInstances"`
+	Runtime            *string                                        `json:"runtime"`
+	Schedule           *string                                        `json:"schedule"`
+	Secrets            *map[string]*UploadFunctionVersionSecretConfig `json:"secrets"`
+	TimeoutSeconds     *int32                                         `json:"timeoutSeconds"`
 }
 
 // UploadFunctionVersionSecretConfig defines model for UploadFunctionVersionSecretConfig.

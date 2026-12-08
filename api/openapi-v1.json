@@ -3742,6 +3742,7 @@
           },
           "consolePassword": {
             "type": "string",
+            "description": "Deprecated, will be removed in a later version: the portal\u0027s console asks for no password. A password set for the user ubuntu in the new VM.",
             "maxLength": 72,
             "minLength": 12,
             "nullable": true
@@ -4957,6 +4958,10 @@
             "type": "integer",
             "format": "int32"
           },
+          "cronTimeoutSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
           "minInstances": {
             "type": "integer",
             "format": "int32"
@@ -5098,6 +5103,11 @@
             "nullable": true
           },
           "maxInstances": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "cronTimeoutSeconds": {
             "type": "integer",
             "format": "int32",
             "nullable": true
