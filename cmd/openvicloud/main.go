@@ -17,12 +17,16 @@ import (
 
 	"github.com/OpenViCloud/titan-cli/command"
 	"github.com/OpenViCloud/titan-cli/command/auth"
+	"github.com/OpenViCloud/titan-cli/command/billing"
 	"github.com/OpenViCloud/titan-cli/command/catalog"
 	"github.com/OpenViCloud/titan-cli/command/function"
+	"github.com/OpenViCloud/titan-cli/command/loadbalancer"
 	"github.com/OpenViCloud/titan-cli/command/network"
 	"github.com/OpenViCloud/titan-cli/command/sshkey"
 	"github.com/OpenViCloud/titan-cli/command/tenant"
 	"github.com/OpenViCloud/titan-cli/command/vm"
+	"github.com/OpenViCloud/titan-cli/command/volume"
+	"github.com/OpenViCloud/titan-cli/command/wallet"
 	"github.com/OpenViCloud/titan-cli/output"
 	"github.com/OpenViCloud/titan-cli/session"
 	"github.com/OpenViCloud/titan-cli/wait"
@@ -56,12 +60,18 @@ func newRootCommand(deps *command.Deps) *cobra.Command {
 		catalog.NewCluster(deps),
 		catalog.NewTemplate(deps),
 		catalog.NewSize(deps),
+		catalog.NewOsImage(deps),
 		vm.New(deps),
 		network.New(deps),
+		volume.New(deps),
+		loadbalancer.New(deps),
+		billing.New(deps),
+		wallet.New(deps),
 		function.New(deps),
 		sshkey.New(deps),
 		command.NewVersion(deps),
 	)
+	command.RefuseUnknownSubcommands(root)
 	return root
 }
 

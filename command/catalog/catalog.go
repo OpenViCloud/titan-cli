@@ -119,3 +119,32 @@ func Sizes(ctx context.Context, client *api.ClientWithResponses) ([]api.VmOfferi
 	}
 	return *response.JSON200, nil
 }
+
+func NewOsImage(deps *command.Deps) *cobra.Command {
+	image := &cobra.Command{Use: "os-image", Short: "Operating system images on the cluster"}
+	image.AddCommand(&cobra.Command{
+		Use:   "list",
+		Short: "List the operating system images",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := deps.Client(cmd.Context())
+			if err != nil {
+				return err
+			}
+			response, err := client.TitanInfrastructureEndpointsCatalogListOsImagesEndpointWithResponse(cmd.Context())
+			if err != nil {
+				return err
+			}
+			if response.JSON200 == nil {
+				return output.Explain(api.ProblemOf(response.HTTPResponse, response.Body))
+			}
+			images := *response.JSON200
+			rows := [][]string{}
+			for _, image := range images {
+				rows = append(rows, []string{output.Text(image.Id), output.Text(image.Name), output.Int(image.SizeGb)})
+			}
+			return deps.Printer.Table([]string{"ID", "NAME", "SIZE GB"}, rows, images)
+		},
+	})
+	return image
+}
