@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// US-CLI-10 and US-CLI-16: catalog, VM lifecycle with --wait, SSH keys — against the fake /v1 API of main_test.go.
+// Catalog, VM lifecycle with --wait, SSH keys — against the fake /v1 API of main_test.go.
 
 const vmJson = `{"id":"%s","name":"web-2","clusterId":"local-mac","status":"%s","ipAddress":%s,"requestFailureReason":%s}`
 
@@ -32,8 +32,6 @@ func lastWrite(t *testing.T, h *harness) recordedWrite {
 	}
 	return h.api.writes[len(h.api.writes)-1]
 }
-
-// US-CLI-10 AC-1
 
 func TestClusterList_PrintsIdAndName(t *testing.T) {
 	h := newHarness(t)
@@ -84,8 +82,6 @@ func TestSizeList_KeepsEveryDigitOfThePrice(t *testing.T) {
 	mustContain(t, "json", h.stdout.String(), `"pricePerHour": 0.0123456789`)
 }
 
-// US-CLI-10 AC-2
-
 func TestVmList_PrintsEachVmWithItsStatusAndAddress(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -132,8 +128,6 @@ func TestVmGet_UnknownVm_SaysSo(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
-
-// US-CLI-10 AC-3, US-CLI-16 AC-2
 
 func TestVmCreate_SendsTheIdsOfTheNamedResources_AndPrintsTheNewId(t *testing.T) {
 	h := newHarness(t)
@@ -254,7 +248,7 @@ func TestVmCreate_ConsolePasswordStdin_Empty_SaysSo_AndCreatesNothing(t *testing
 		err := h.run("vm", "create", "web-2", "--cluster", "local-mac", "--network", "app-net",
 			"--template", "tpl-ubuntu", "--size", "m", "--console-password-stdin")
 
-		if err == nil || !strings.Contains(err.Error(), "no console password on stdin") {
+		if err == nil || !strings.Contains(err.Error(), "no password on stdin") || strings.Contains(err.Error(), "console password") {
 			t.Fatalf("stdin %q: err = %v", stdin, err)
 		}
 		if len(h.api.writes) != 0 {
@@ -263,7 +257,7 @@ func TestVmCreate_ConsolePasswordStdin_Empty_SaysSo_AndCreatesNothing(t *testing
 	}
 }
 
-// US-VM-USERDATA AC-4: --user-data reads cloud-init user data from a file, never from the command line.
+// --user-data reads cloud-init user data from a file, never from the command line.
 
 func TestVmCreate_UserData_SendsTheFilesExactContent(t *testing.T) {
 	h := newHarness(t)
@@ -406,8 +400,6 @@ func TestVmCreate_ConsolePasswordOnTheCommandLine_IsRefused_AndCreatesNothing(t 
 	}
 }
 
-// US-CLI-10 AC-4
-
 func TestVmCreate_AnswerLost_SendsAgainWithTheSameKey(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -459,8 +451,6 @@ func TestVmCreate_TwoRuns_UseTwoKeys(t *testing.T) {
 		t.Fatalf("two runs sent the same key %q", h.api.writes[0].IdempotencyKey)
 	}
 }
-
-// US-CLI-10 AC-6
 
 func TestVmCreate_Wait_UntilRunning_PrintsTheFinalState(t *testing.T) {
 	h := newHarness(t)
@@ -659,8 +649,6 @@ func TestVmStart_Wait_NeverDone_StopsAtTheTimeout(t *testing.T) {
 	}
 }
 
-// US-CLI-10 AC-5
-
 func TestVmStartStopRename_SendTheRequestToTheVmNamed(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -721,8 +709,6 @@ func TestVmDelete_AnswerYes_Deletes(t *testing.T) {
 	}
 }
 
-// US-CLI-10 AC-7
-
 func TestVmCreate_ServerRefuses_ShowsTheTitleAndTheCode(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -735,8 +721,6 @@ func TestVmCreate_ServerRefuses_ShowsTheTitleAndTheCode(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
-
-// US-CLI-16 AC-1, AC-3
 
 func TestSshKeyAdd_SendsTheFile_AndPrintsTheId(t *testing.T) {
 	h := newHarness(t)

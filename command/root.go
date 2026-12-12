@@ -38,8 +38,9 @@ type Deps struct {
 	HTTP        *http.Client
 	Version     string
 	OpenBrowser func(url string) error
-	// For `vm ssh` and its tunnel: the tunnel reads ssh's bytes from Stdin; `vm ssh` starts the system ssh and
-	// names this binary as its ProxyCommand.
+	// Read by the [y/N] questions of Confirm, by the flags that take a value from stdin (--console-password-stdin,
+	// --value-stdin, --key-stdin), and by the tunnel of `vm ssh`, which reads ssh's bytes from it: `vm ssh` starts
+	// the system ssh and names this binary as its ProxyCommand.
 	Stdin      io.Reader
 	Executable func() (string, error)
 	RunSSH     func(ctx context.Context, args []string) error
