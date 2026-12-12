@@ -317,6 +317,25 @@ func TestNetworkDelete_Wait_UntilGone(t *testing.T) {
 	mustContain(t, "stderr", h.stderr.String(), "Network app-net deleted.")
 }
 
+// A delete that gives up rests in the Incus status the report carries, else the one the network held, else Unknown:
+// the wait ends at the first read that is no longer Deleting, whatever the word.
+func TestNetworkDelete_Wait_GaveUpAtUnknown_FailsWithTheReason_AtTheFirstRead(t *testing.T) {
+	h := newHarness(t)
+	h.login()
+	failed := strings.Replace(networkRead("Unknown", `"Incus did not answer."`), createdNetworkId, appNetId, 1)
+	h.api.networkReads = map[string][]string{appNetId: {failed}}
+	started := h.now
+
+	err := h.run("network", "delete", "app-net", "--yes", "--wait")
+
+	if err == nil || !strings.Contains(err.Error(), "Incus did not answer.") {
+		t.Fatalf("err = %v", err)
+	}
+	if h.now != started {
+		t.Fatalf("waited %v, want the first read to end the wait", h.now.Sub(started))
+	}
+}
+
 func TestNetworkDelete_Wait_DeleteFailed_FailsWithTheReason(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -469,6 +488,24 @@ func TestNetworkRuleAdd_Wait_UntilEnabled_PrintsTheRule(t *testing.T) {
 	}
 	mustContain(t, "stdout", h.stdout.String(), "enabled")
 	mustContain(t, "stdout", h.stdout.String(), createdRuleId)
+}
+
+// A create that gives up once Incus holds the rule rests in the Incus status the report carries, else Unknown, with the
+// reason; a new rule carries no reason before that.
+func TestNetworkRuleAdd_Wait_GaveUpAtUnknown_FailsWithTheReason_AtTheFirstRead(t *testing.T) {
+	h := newHarness(t)
+	h.login()
+	h.api.ruleReads = map[string][]string{appNetId: {ruleList("Unknown", `"Incus did not answer."`)}}
+	started := h.now
+
+	err := h.run("network", "rule", "add", "app-net", "--direction", "ingress", "--protocol", "tcp", "--port", "22", "--cidr", "::/0", "--wait")
+
+	if err == nil || !strings.Contains(err.Error(), "Incus did not answer.") {
+		t.Fatalf("err = %v", err)
+	}
+	if h.now != started {
+		t.Fatalf("waited %v, want the first read to end the wait", h.now.Sub(started))
+	}
 }
 
 func TestNetworkRuleAdd_Wait_Failed_FailsWithTheReason(t *testing.T) {

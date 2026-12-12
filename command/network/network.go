@@ -284,8 +284,9 @@ func waitUntilCreated(ctx context.Context, deps *command.Deps, client *api.Clien
 	return last, nil
 }
 
-// waitUntilDeleted reads the network until it is Deleted or answers 404. A delete that gives up leaves the network
-// with the Incus word it had, and the reason.
+// waitUntilDeleted reads the network until it is no longer Deleting: Deleted or 404 is done. A delete that gives up
+// leaves the network in the Incus word the report carries, else the one it held, else Unknown, with the reason; while
+// Deleting, the reason of an earlier failure may still show, so it is read only once the wait is over.
 func waitUntilDeleted(ctx context.Context, deps *command.Deps, client *api.ClientWithResponses, id string, name string, timeout time.Duration) error {
 	var last *api.NetworkQueryResult
 	gone := false
@@ -305,7 +306,7 @@ func waitUntilDeleted(ctx context.Context, deps *command.Deps, client *api.Clien
 		if last.Status == nil {
 			return false, nil
 		}
-		return *last.Status != api.NetworkStatusDeleting && *last.Status != api.NetworkStatusUnknown, nil
+		return *last.Status != api.NetworkStatusDeleting, nil
 	})
 	if errors.Is(err, wait.ErrTimeout) {
 		return fmt.Errorf("network %s is still %s after %s, check it with `openvicloud network get %s`",

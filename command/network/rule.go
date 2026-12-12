@@ -239,9 +239,10 @@ func newRuleDelete(deps *command.Deps) *cobra.Command {
 	return remove
 }
 
-// waitUntilEnabled reads the rules of the network until the new one is settled: enabled is done; another Incus word,
-// or NotFound, Failed, Deleting, Deleted, or the rule missing from the list, is a failure. Creating, Unknown and a
-// word the CLI does not know are waited out. The API has no route for one rule, so each read lists them all.
+// waitUntilEnabled reads the rules of the network until the new one is settled: enabled is done; a failure reason
+// (a new rule carries none until its create gives up), another Incus word, NotFound, Failed, Deleting, Deleted, or the
+// rule missing from the list, is a failure. Creating, Unknown and a word the CLI does not know are waited out. The API
+// has no route for one rule, so each read lists them all.
 func waitUntilEnabled(ctx context.Context, deps *command.Deps, client *api.ClientWithResponses, networkId string, ruleId string, networkName string, timeout time.Duration) (*api.FirewallRuleQueryResult, error) {
 	var last *api.FirewallRuleQueryResult
 	err := wait.Until(ctx, deps.Clock, timeout, pollInterval, func(ctx context.Context) (bool, error) {
@@ -255,7 +256,7 @@ func waitUntilEnabled(ctx context.Context, deps *command.Deps, client *api.Clien
 				last = &rules[i]
 			}
 		}
-		if last == nil {
+		if last == nil || last.RequestFailureReason != nil {
 			return true, nil
 		}
 		if last.Status == nil {
@@ -278,11 +279,11 @@ func waitUntilEnabled(ctx context.Context, deps *command.Deps, client *api.Clien
 	if last == nil {
 		return nil, fmt.Errorf("firewall rule %s is no longer listed on network %s", ruleId, networkName)
 	}
-	if *last.Status == api.FirewallRuleStatusEnabled {
-		return last, nil
-	}
 	if last.RequestFailureReason != nil {
 		return nil, fmt.Errorf("the request for firewall rule %s failed: %s", ruleId, *last.RequestFailureReason)
+	}
+	if *last.Status == api.FirewallRuleStatusEnabled {
+		return last, nil
 	}
 	return nil, fmt.Errorf("firewall rule %s is %s, not enabled: the request did not complete", ruleId, output.Word(last.Status))
 }
