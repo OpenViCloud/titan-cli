@@ -244,9 +244,9 @@ func newDelete(deps *command.Deps) *cobra.Command {
 }
 
 // waitUntilCreated reads the network until its create is over. A new network carries no failure reason until its
-// create gives up, so a reason ends the wait as a failure; so does an Incus word other than Created, or NotFound,
-// Failed, Deleted. Creating, Pending, Unknown and a word the CLI does not know are waited out: the next observation
-// replaces them, and the API may add words without breaking /v1.
+// create gives up, so a reason ends the wait as a failure; so does Errored or Unavailable (an Incus word other than
+// Created, Pending or Unknown), NotFound, Failed, Deleted. Creating, Pending, Unknown and a word the CLI does not know
+// are waited out: the next observation replaces them, and the API may add words without breaking /v1.
 func waitUntilCreated(ctx context.Context, deps *command.Deps, client *api.ClientWithResponses, id string, name string, timeout time.Duration) (*api.NetworkQueryResult, error) {
 	var last *api.NetworkQueryResult
 	err := wait.Until(ctx, deps.Clock, timeout, pollInterval, func(ctx context.Context) (bool, error) {

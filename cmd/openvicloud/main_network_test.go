@@ -490,8 +490,8 @@ func TestNetworkRuleAdd_Wait_UntilEnabled_PrintsTheRule(t *testing.T) {
 	mustContain(t, "stdout", h.stdout.String(), createdRuleId)
 }
 
-// A create that gives up once Incus holds the rule rests in the Incus status the report carries, else Unknown, with the
-// reason; a new rule carries no reason before that.
+// A create that gives up once Incus holds the rule rests in the Incus status the report carries, else the one it held,
+// else Unknown, with the reason; a new rule carries no reason before that.
 func TestNetworkRuleAdd_Wait_GaveUpAtUnknown_FailsWithTheReason_AtTheFirstRead(t *testing.T) {
 	h := newHarness(t)
 	h.login()

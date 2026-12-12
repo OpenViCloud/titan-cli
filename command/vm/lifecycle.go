@@ -135,9 +135,10 @@ func newCreate(deps *command.Deps) *cobra.Command {
 	create := &cobra.Command{
 		Use:   "create <name> --cluster <cluster> --network <network> --template <template> --size <size>",
 		Short: "Create a VM",
-		Long: "Create a VM. Network, template, size and SSH keys are given by name or id: see `openvicloud template list`,\n" +
-			"`openvicloud size list`, `openvicloud ssh-key list`. Without an SSH key you cannot log in over SSH (add one later\n" +
-			"with `vm add-ssh-key`); the Console tab of the portal opens a shell on the running VM with no key or password.\n" +
+		Long: "Create a VM. Network, template, size and SSH keys are given by name or id: see `openvicloud network list`,\n" +
+			"`openvicloud template list`, `openvicloud size list`, `openvicloud ssh-key list`. Without an SSH key you cannot\n" +
+			"log in over SSH (add one later with `vm add-ssh-key`); the Console tab of the portal opens a shell on the running\n" +
+			"VM with no key or password.\n" +
 			"--user-data takes cloud-init user data from a file, never from the command line: it is typically several\n" +
 			"lines and too long for a shell argument.",
 		Args: cobra.ExactArgs(1),
