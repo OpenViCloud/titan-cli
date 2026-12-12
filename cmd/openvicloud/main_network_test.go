@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// US-CLI-11: networks and their firewall rules — against the fake /v1 API of main_test.go.
+// Networks and their firewall rules — against the fake /v1 API of main_test.go.
 
 const appNetId = "9a1d0000-0000-4000-8000-000000000001"
 
@@ -34,8 +34,6 @@ func mustBody(t *testing.T, write recordedWrite, want map[string]any) {
 		}
 	}
 }
-
-// US-CLI-11 AC-1
 
 func TestNetworkList_PrintsEachNetworkWithStatusRangesAndPolicies(t *testing.T) {
 	h := newHarness(t)
@@ -86,8 +84,6 @@ func TestNetworkGet_ByNameAndById_PrintsTheNetwork_WithTheFailureReason(t *testi
 		}
 	}
 }
-
-// US-CLI-11 AC-2
 
 func TestNetworkCreate_WithoutOptions_SendsOnlyNameAndCluster_AndPrintsTheNewId(t *testing.T) {
 	h := newHarness(t)
@@ -142,8 +138,6 @@ func TestNetworkCreate_UnknownPolicyWord_SaysSo_AndSendsNothing(t *testing.T) {
 	}
 }
 
-// US-CLI-11 AC-3
-
 func TestNetworkCreate_AnswerLost_SendsAgainWithTheSameKey(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -190,8 +184,6 @@ func TestNetworkCreate_TwoRuns_UseTwoKeys(t *testing.T) {
 		t.Fatalf("writes = %+v: want one key per run", h.api.writes)
 	}
 }
-
-// US-CLI-11 AC-4
 
 func TestNetworkCreate_Wait_UntilCreated_PrintsTheNetwork(t *testing.T) {
 	h := newHarness(t)
@@ -252,8 +244,6 @@ func TestNetworkCreate_Wait_NeverCreated_StopsAtTheTimeout(t *testing.T) {
 		t.Fatalf("waited %v, want at least the timeout", h.now.Sub(started))
 	}
 }
-
-// US-CLI-11 AC-5
 
 func TestNetworkRename_SendsTheNewName(t *testing.T) {
 	h := newHarness(t)
@@ -349,8 +339,6 @@ func TestNetworkDelete_Wait_DeleteFailed_FailsWithTheReason(t *testing.T) {
 	}
 }
 
-// US-CLI-11 AC-6
-
 func TestNetworkRuleList_PrintsPortsAsOneNumberARangeOrDash(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -377,8 +365,6 @@ func TestNetworkRuleList_PrintsPortsAsOneNumberARangeOrDash(t *testing.T) {
 		}
 	}
 }
-
-// US-CLI-11 AC-7
 
 func TestNetworkRuleAdd_SendsTheApiWords_OnePortTwice_AndPrintsTheId(t *testing.T) {
 	h := newHarness(t)
@@ -474,8 +460,6 @@ func TestNetworkRuleAdd_AnswerLost_SendsAgainWithTheSameKey(t *testing.T) {
 	}
 }
 
-// US-CLI-11 AC-8
-
 func TestNetworkRuleAdd_Wait_UntilEnabled_PrintsTheRule(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -567,8 +551,6 @@ func TestNetworkRuleAdd_Wait_NeverEnabled_StopsAtTheTimeout(t *testing.T) {
 	}
 }
 
-// US-CLI-11 AC-9
-
 func TestNetworkRuleDelete_AnswerYes_DeletesTheRule(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -599,8 +581,6 @@ func TestNetworkRuleDelete_AnswerIsNotYes_DeletesNothing(t *testing.T) {
 	}
 }
 
-// US-CLI-11 AC-10
-
 func TestNetworkCommands_UnknownNetwork_SaysSo_PointsToNetworkList_AndSendsNothing(t *testing.T) {
 	for _, args := range [][]string{
 		{"network", "get", "nope"},
@@ -624,8 +604,6 @@ func TestNetworkCommands_UnknownNetwork_SaysSo_PointsToNetworkList_AndSendsNothi
 		}
 	}
 }
-
-// US-CLI-11 AC-11
 
 func TestNetworkDelete_ServerRefuses_ShowsTheTitleAndTheCode(t *testing.T) {
 	h := newHarness(t)

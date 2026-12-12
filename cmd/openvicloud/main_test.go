@@ -435,8 +435,6 @@ func mustContain(t *testing.T, label string, text string, want string) {
 	}
 }
 
-// US-CLI-01
-
 func TestAuthLogin_ShowsThePageAndTheCode_ThenWhoIsLoggedIn(t *testing.T) {
 	h := newHarness(t)
 
@@ -576,8 +574,6 @@ func TestCommand_SessionOfAnotherEndpoint_IsNotSentThere(t *testing.T) {
 	}
 }
 
-// US-CLI-02
-
 func TestCommand_TermsNotAccepted_StopsWithThePortalLink(t *testing.T) {
 	h := newHarness(t)
 	h.login()
@@ -620,8 +616,6 @@ func TestAuthLogin_TermsNotAccepted_SaysWhereToAcceptThem(t *testing.T) {
 	}
 	mustContain(t, "stderr", h.stderr.String(), "https://portal.example")
 }
-
-// US-CLI-03
 
 func TestTenantGet_PrintsTheTenantAsATable(t *testing.T) {
 	h := newHarness(t)
@@ -722,8 +716,6 @@ func TestTenantGet_NotLoggedIn_SaysToRunAuthLogin(t *testing.T) {
 	mustContain(t, "error", err.Error(), "openvicloud auth login")
 }
 
-// US-CLI-04
-
 func TestVersion_PrintsTheVersionAndTheEndpoints(t *testing.T) {
 	h := newHarness(t)
 
@@ -771,8 +763,6 @@ func TestEndpointsFromEnv_DefaultIsProduction_EnvOverrides(t *testing.T) {
 		t.Fatalf("overridden = %+v", overridden)
 	}
 }
-
-// US-SSH-5
 
 func TestVmSsh_RunsTheSystemSsh_WithTheTunnelAsProxyCommand(t *testing.T) {
 	h := newHarness(t)
