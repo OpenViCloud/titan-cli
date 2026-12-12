@@ -51,11 +51,14 @@ no browser login is needed then.
 | Catalog | `cluster list` · `template list [--cluster]` · `size list` |
 | VMs | `vm list` · `vm get` · `vm create` · `vm rename` · `vm add-ssh-key` · `vm start` · `vm stop` · `vm delete` · `vm ssh` |
 | SSH keys | `ssh-key add` · `ssh-key list` · `ssh-key delete` |
+| Networks | `network list` · `network get` · `network create` · `network rename` · `network delete` |
+| Firewall rules | `network rule list` · `network rule add` · `network rule delete` |
 | Functions | `function list` · `function get` · `function deploy` · `function delete` · `function logs` · `function versions` |
 | Function secrets | `function secret set` · `function secret list` · `function secret delete` |
 | Function keys | `function key set` · `function key remove` |
 
-`create`, `start`, `stop` and `delete` take `--wait` to return only once the request is done. `vm add-ssh-key` is the
+`vm create`, `vm start`, `vm stop`, `vm delete`, `network create`, `network delete` and `network rule add` take
+`--wait` to return only once the request is done. `vm add-ssh-key` is the
 other way round: it waits by default (same `--timeout`), and `--no-wait` returns right after sending the request.
 The function commands wait like this: `function deploy` always waits until the function is Active (`--timeout` is how
 long; `--function-timeout` is the seconds a call to the function's URL may last, 15 to 60, and `--cron-timeout`,
@@ -68,6 +71,8 @@ Commands that print a result take `-o json`; commands that print no result (such
 wherever a VM, network, template, size or SSH key is chosen.
 `vm create --user-data <file>` sends that file's exact content as cloud-init user data (at most 32768 bytes
 of UTF-8).
+By default a new network denies traffic coming in until a firewall rule allows it. To let SSH in over IPv6 from
+anywhere: `openvicloud network rule add <network> --direction ingress --protocol tcp --port 22 --cidr ::/0`.
 
 `function deploy <name> --zip <file> --runtime <runtime>` creates the function if it does not exist, uploads the zip
 (at most 50 MiB) as a new version, makes it the running one, waits until the function is Active, and prints its URL

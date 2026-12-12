@@ -101,6 +101,15 @@ type fakeApi struct {
 	keyAdditionReads map[string][]string
 	// Status codes of successive POST /v1/tenant/vms; when used up, 202 {vmId}.
 	createAnswers []int
+	// GET /v1/tenant/networks/{id}: the answers in order, the last one repeated; networkGone answers 404. Unset:
+	// the matching row of networks.
+	networkReads map[string][]string
+	// GET /v1/tenant/networks/{id}/firewall-rules: JSON arrays in order, the last one repeated. Unset: [].
+	ruleReads map[string][]string
+	// Status codes of successive POSTs to a path, before its success answer: an answer lost on the way back.
+	lostAnswers map[string][]int
+	// How many times GET /v1/tenant/networks was asked.
+	networkListCalls int
 	// A problem answered by every write instead of its success: status and body.
 	writeRefusal     int
 	writeRefusalBody string
@@ -121,6 +130,13 @@ const createdVmId = "5b0e7f4c-0000-4000-8000-0000000000aa"
 const createdKeyAdditionId = "5b0e7f4c-0000-4000-8000-0000000000cc"
 
 const sshBanner = "SSH-2.0-fake\r\n"
+
+const createdNetworkId = "9a1d0000-0000-4000-8000-0000000000aa"
+
+const createdRuleId = "f1f10000-0000-4000-8000-0000000000aa"
+
+// networkGone in fakeApi.networkReads answers 404.
+const networkGone = "404"
 
 // vmGone in fakeApi.vmReads answers 404: the API answers a deleted VM with status Deleted, but the CLI also takes a
 // 404 as gone.
@@ -153,7 +169,9 @@ func newFakeApi(t *testing.T) *fakeApi {
 	fake.clusters = []map[string]any{{"id": "local-mac", "name": "Local Mac"}}
 	fake.templates = []map[string]any{{"id": "tpl-ubuntu", "name": "Ubuntu-22.04-Standard", "os": "Ubuntu 22.04", "diskGb": 10, "description": nil}}
 	fake.sizes = []map[string]any{{"id": "m", "name": "Medium", "vcpu": 2, "memoryMb": 4096, "pricePerHour": json.Number("0.0123456789")}}
-	fake.networks = []map[string]any{{"id": "9a1d0000-0000-4000-8000-000000000001", "name": "app-net", "clusterId": "local-mac"}}
+	fake.networks = []map[string]any{{"id": "9a1d0000-0000-4000-8000-000000000001", "name": "app-net", "clusterId": "local-mac",
+		"status": "Created", "cidr": "10.0.0.0/24", "publicIpv6Subnet": "2001:db8:1::/64",
+		"defaultIngressPolicy": "Deny", "defaultEgressPolicy": "Allow", "requestFailureReason": nil}}
 	fake.sshKeys = []map[string]any{{"id": "c3c30000-0000-4000-8000-000000000001", "name": "laptop", "type": "ssh-ed25519", "fingerprint": "SHA256:abc"}}
 	mux.HandleFunc("GET /v1/clusters", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.clusters) })
 	mux.HandleFunc("GET /v1/templates", func(w http.ResponseWriter, r *http.Request) {
@@ -161,7 +179,36 @@ func newFakeApi(t *testing.T) *fakeApi {
 		writeJSON(w, http.StatusOK, fake.templates)
 	})
 	mux.HandleFunc("GET /v1/vm-offerings", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.sizes) })
-	mux.HandleFunc("GET /v1/tenant/networks", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.networks) })
+	mux.HandleFunc("GET /v1/tenant/networks", func(w http.ResponseWriter, r *http.Request) {
+		fake.networkListCalls++
+		writeJSON(w, http.StatusOK, fake.networks)
+	})
+	mux.HandleFunc("GET /v1/tenant/networks/{networkId}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("networkId")
+		answer, ok := nextAnswer(fake.networkReads, id)
+		if ok && answer == networkGone {
+			writeJSON(w, http.StatusNotFound, map[string]any{"status": 404, "title": "Network not found.", "code": "NETWORK_NOT_FOUND"})
+			return
+		}
+		if ok {
+			writeRaw(w, http.StatusOK, answer)
+			return
+		}
+		for _, network := range fake.networks {
+			if network["id"] == id {
+				writeJSON(w, http.StatusOK, network)
+				return
+			}
+		}
+		writeJSON(w, http.StatusNotFound, map[string]any{"status": 404, "title": "Network not found.", "code": "NETWORK_NOT_FOUND"})
+	})
+	mux.HandleFunc("GET /v1/tenant/networks/{networkId}/firewall-rules", func(w http.ResponseWriter, r *http.Request) {
+		answer, ok := nextAnswer(fake.ruleReads, r.PathValue("networkId"))
+		if !ok {
+			answer = "[]"
+		}
+		writeRaw(w, http.StatusOK, answer)
+	})
 	mux.HandleFunc("GET /v1/tenant/ssh-keys", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.sshKeys) })
 	mux.HandleFunc("GET /v1/tenant/vms", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.vms) })
 	mux.HandleFunc("GET /v1/tenant/vms/{vmId}", func(w http.ResponseWriter, r *http.Request) {
@@ -237,6 +284,24 @@ func newFakeApi(t *testing.T) *fakeApi {
 	mux.HandleFunc("POST /v1/tenant/vms/{vmId}/stop", write(http.StatusAccepted, nil))
 	mux.HandleFunc("POST /v1/tenant/vms/{vmId}/key-additions", write(http.StatusAccepted, map[string]any{"keyAdditionId": createdKeyAdditionId}))
 	mux.HandleFunc("POST /v1/tenant/ssh-keys", write(http.StatusCreated, map[string]any{"id": "c3c30000-0000-4000-8000-0000000000bb"}))
+	// lost answers the next of fake.lostAnswers for the path, recorded as a write, before success answers.
+	lost := func(success http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			answers := fake.lostAnswers[r.URL.Path]
+			if len(answers) == 0 {
+				success(w, r)
+				return
+			}
+			fake.lostAnswers[r.URL.Path] = answers[1:]
+			fake.writes = append(fake.writes, recordedWrite{Method: r.Method, Path: r.URL.Path, IdempotencyKey: r.Header.Get("Idempotency-Key")})
+			w.WriteHeader(answers[0])
+		}
+	}
+	mux.HandleFunc("POST /v1/tenant/networks", lost(write(http.StatusAccepted, map[string]any{"networkId": createdNetworkId})))
+	mux.HandleFunc("PATCH /v1/tenant/networks/{networkId}", write(http.StatusNoContent, nil))
+	mux.HandleFunc("DELETE /v1/tenant/networks/{networkId}", write(http.StatusAccepted, nil))
+	mux.HandleFunc("POST /v1/tenant/networks/{networkId}/firewall-rules", lost(write(http.StatusCreated, map[string]any{"ruleId": createdRuleId})))
+	mux.HandleFunc("DELETE /v1/tenant/networks/{networkId}/firewall-rules/{ruleId}", write(http.StatusNoContent, nil))
 	mux.HandleFunc("DELETE /v1/tenant/ssh-keys/{sshKeyId}", write(http.StatusNoContent, nil))
 	// Like the control plane: a refusal is a JSON problem before the upgrade; a session ends with a normal close.
 	mux.HandleFunc("GET /v1/tenant/vms/{vmId}/ssh", func(w http.ResponseWriter, r *http.Request) {
@@ -272,6 +337,24 @@ func newFakeApi(t *testing.T) *fakeApi {
 	fake.server = httptest.NewServer(mux)
 	t.Cleanup(fake.server.Close)
 	return fake
+}
+
+// nextAnswer takes the next of answers[key], keeping the last one for every later call.
+func nextAnswer(answers map[string][]string, key string) (string, bool) {
+	list := answers[key]
+	if len(list) == 0 {
+		return "", false
+	}
+	if len(list) > 1 {
+		answers[key] = list[1:]
+	}
+	return list[0], true
+}
+
+func writeRaw(w http.ResponseWriter, status int, body string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	w.Write([]byte(body))
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

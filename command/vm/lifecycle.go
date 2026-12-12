@@ -16,6 +16,7 @@ import (
 	"github.com/OpenViCloud/titan-cli/api"
 	"github.com/OpenViCloud/titan-cli/command"
 	"github.com/OpenViCloud/titan-cli/command/catalog"
+	networkcmd "github.com/OpenViCloud/titan-cli/command/network"
 	"github.com/OpenViCloud/titan-cli/command/sshkey"
 	"github.com/OpenViCloud/titan-cli/output"
 	"github.com/OpenViCloud/titan-cli/wait"
@@ -27,10 +28,6 @@ const maxUserDataBytes = 32768
 const (
 	pollInterval   = 5 * time.Second
 	defaultTimeout = 10 * time.Minute
-	// A create whose answer was lost (no answer, 502/503/504) is sent again with the same Idempotency-Key, so the
-	// server makes one VM however many times it arrives (titan-ops architecture/http-contract.md#idempotency-key).
-	createAttempts = 3
-	retryPause     = 2 * time.Second
 )
 
 // goal is what a request ends in: once the VM is settled (no request waiting on it), reached says whether it got
@@ -165,10 +162,11 @@ func newCreate(deps *command.Deps) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			body.NetworkId, err = resolveNetwork(ctx, client, network)
+			chosenNetwork, err := networkcmd.Resolve(ctx, client, network)
 			if err != nil {
 				return err
 			}
+			body.NetworkId = *chosenNetwork.Id
 			body.TemplateId, err = resolveTemplate(ctx, client, cluster, template)
 			if err != nil {
 				return err
@@ -235,7 +233,7 @@ func readConsolePassword(stdin io.Reader) (string, error) {
 	password := strings.TrimSuffix(string(contents), "\n")
 	password = strings.TrimSuffix(password, "\r")
 	if password == "" {
-		return "", errors.New("no console password on stdin: pipe it in, e.g. `openvicloud vm create ... --console-password-stdin < password.txt`")
+		return "", errors.New("no password on stdin for --console-password-stdin: pipe it in, e.g. `openvicloud vm create ... --console-password-stdin < password.txt`")
 	}
 	return password, nil
 }
@@ -262,27 +260,19 @@ func readUserData(file string) (string, error) {
 // createVm sends the create, again with the same key while its answer is lost.
 func createVm(ctx context.Context, deps *command.Deps, client *api.ClientWithResponses, body api.CreateVmCommand) (*api.CreateVmCommandResult, error) {
 	params := &api.TitanInfrastructureEndpointsVmCreateVmEndpointParams{IdempotencyKey: command.NewIdempotencyKey()}
-	var lastErr error
-	for attempt := 1; attempt <= createAttempts; attempt++ {
-		if attempt > 1 {
-			deps.Clock.Sleep(retryPause)
-		}
+	var created *api.CreateVmCommandResult
+	err := command.SendAgainWhileLost(deps.Clock, http.StatusAccepted, func() (*http.Response, []byte, error) {
 		response, err := client.TitanInfrastructureEndpointsVmCreateVmEndpointWithResponse(ctx, params, body)
 		if err != nil {
-			lastErr = err
-			continue
+			return nil, nil, err
 		}
-		if response.JSON202 != nil {
-			return response.JSON202, nil
-		}
-		lastErr = output.Explain(api.ProblemOf(response.HTTPResponse, response.Body))
-		answerLost := response.StatusCode() == http.StatusBadGateway || response.StatusCode() == http.StatusServiceUnavailable ||
-			response.StatusCode() == http.StatusGatewayTimeout
-		if !answerLost {
-			return nil, lastErr
-		}
+		created = response.JSON202
+		return response.HTTPResponse, response.Body, nil
+	})
+	if err != nil {
+		return nil, err
 	}
-	return nil, lastErr
+	return created, nil
 }
 
 func newRename(deps *command.Deps) *cobra.Command {
@@ -498,25 +488,6 @@ func printVm(deps *command.Deps, vm *api.VmQueryResult) error {
 		fields = append(fields, output.Field{Name: "Request failed", Value: *vm.RequestFailureReason})
 	}
 	return deps.Printer.Object(fields, vm)
-}
-
-func resolveNetwork(ctx context.Context, client *api.ClientWithResponses, nameOrId string) (string, error) {
-	response, err := client.TitanInfrastructureEndpointsNetworkListNetworksEndpointWithResponse(ctx)
-	if err != nil {
-		return "", err
-	}
-	if response.JSON200 == nil {
-		return "", output.Explain(api.ProblemOf(response.HTTPResponse, response.Body))
-	}
-	for _, network := range *response.JSON200 {
-		if network.Id == nil {
-			continue
-		}
-		if *network.Id == nameOrId || (network.Name != nil && *network.Name == nameOrId) {
-			return *network.Id, nil
-		}
-	}
-	return "", fmt.Errorf("no network named %q in your tenant: see your networks on the portal", nameOrId)
 }
 
 func resolveTemplate(ctx context.Context, client *api.ClientWithResponses, cluster string, nameOrId string) (string, error) {

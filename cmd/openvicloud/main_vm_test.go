@@ -254,7 +254,7 @@ func TestVmCreate_ConsolePasswordStdin_Empty_SaysSo_AndCreatesNothing(t *testing
 		err := h.run("vm", "create", "web-2", "--cluster", "local-mac", "--network", "app-net",
 			"--template", "tpl-ubuntu", "--size", "m", "--console-password-stdin")
 
-		if err == nil || !strings.Contains(err.Error(), "no console password on stdin") {
+		if err == nil || !strings.Contains(err.Error(), "no password on stdin") || strings.Contains(err.Error(), "console password") {
 			t.Fatalf("stdin %q: err = %v", stdin, err)
 		}
 		if len(h.api.writes) != 0 {
