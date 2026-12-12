@@ -40,7 +40,7 @@ func New(deps *command.Deps) *cobra.Command {
 		Short: "Your functions (OVC Function)",
 	}
 	function.AddCommand(newList(deps), newGet(deps), newDeploy(deps), newDelete(deps), newLogs(deps), newVersions(deps),
-		newSecret(deps), newKey(deps))
+		newSecret(deps), newKey(deps), newRuntime(deps), newSize(deps))
 	return function
 }
 

@@ -43,7 +43,7 @@ func newAddSshKey(deps *command.Deps) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			id, name, err := resolve(ctx, client, args[0])
+			id, name, err := Resolve(ctx, client, args[0])
 			if err != nil {
 				return err
 			}

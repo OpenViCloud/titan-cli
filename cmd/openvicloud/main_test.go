@@ -110,6 +110,18 @@ type fakeApi struct {
 	lostAnswers map[string][]int
 	// How many times GET /v1/tenant/networks was asked.
 	networkListCalls int
+	// GET /v1/tenant/volumes answers volumes, GET /v1/volume-offerings answers volumeOfferings.
+	volumes         []map[string]any
+	volumeOfferings []map[string]any
+	// GET of a list by its path (volumes, volume snapshots, VM snapshots): JSON arrays in order, the last one
+	// repeated. Unset: volumes for the volume list, [] for a snapshot list.
+	listReads map[string][]string
+	// GET /v1/tenant/load-balancers answers loadBalancers. GET /v1/tenant/load-balancers/{id}: the answers in order,
+	// the last one repeated; gone answers 404. Unset: the matching row of loadBalancers.
+	loadBalancers     []map[string]any
+	loadBalancerReads map[string][]string
+	// The query string of the last GET to each path.
+	queries map[string]string
 	// A problem answered by every write instead of its success: status and body.
 	writeRefusal     int
 	writeRefusalBody string
@@ -132,6 +144,21 @@ const createdKeyAdditionId = "5b0e7f4c-0000-4000-8000-0000000000cc"
 const sshBanner = "SSH-2.0-fake\r\n"
 
 const createdNetworkId = "9a1d0000-0000-4000-8000-0000000000aa"
+
+const dataVolumeId = "70100000-0000-4000-8000-000000000001"
+
+const createdVolumeId = "70100000-0000-4000-8000-0000000000aa"
+
+const restoredVolumeId = "70100000-0000-4000-8000-0000000000bb"
+
+const createdSnapshotId = "5a500000-0000-4000-8000-0000000000aa"
+
+const createdLoadBalancerId = "1b100000-0000-4000-8000-0000000000aa"
+
+const webLbId = "1b100000-0000-4000-8000-000000000001"
+
+// gone, as an answer of a GET by id, answers 404.
+const gone = "gone"
 
 const createdRuleId = "f1f10000-0000-4000-8000-0000000000aa"
 
@@ -172,6 +199,13 @@ func newFakeApi(t *testing.T) *fakeApi {
 	fake.networks = []map[string]any{{"id": "9a1d0000-0000-4000-8000-000000000001", "name": "app-net", "clusterId": "local-mac",
 		"status": "Created", "cidr": "10.0.0.0/24", "publicIpv6Subnet": "2001:db8:1::/64",
 		"defaultIngressPolicy": "Deny", "defaultEgressPolicy": "Allow", "requestFailureReason": nil}}
+	fake.volumes = []map[string]any{{"id": dataVolumeId, "name": "data", "status": "Available", "clusterId": "local-mac",
+		"volumeOfferingId": "standard", "sizeGb": 20, "currentAttachedVmId": nil, "requestFailureReason": nil}}
+	fake.loadBalancers = []map[string]any{{"id": webLbId, "name": "web-lb", "networkId": "9a1d0000-0000-4000-8000-000000000001",
+		"clusterId": "local-mac", "vip": "10.0.0.50", "status": "Available", "requestFailureReason": nil,
+		"listeners": []map[string]any{{"protocol": "TCP", "port": 80, "targetPort": 8080}},
+		"backends":  []map[string]any{{"vmId": "5b0e7f4c-0000-4000-8000-000000000001"}}}}
+	fake.volumeOfferings = []map[string]any{{"id": "standard", "name": "Standard", "pricePerGbPerHour": json.Number("2")}}
 	fake.sshKeys = []map[string]any{{"id": "c3c30000-0000-4000-8000-000000000001", "name": "laptop", "type": "ssh-ed25519", "fingerprint": "SHA256:abc"}}
 	mux.HandleFunc("GET /v1/clusters", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.clusters) })
 	mux.HandleFunc("GET /v1/templates", func(w http.ResponseWriter, r *http.Request) {
@@ -209,6 +243,51 @@ func newFakeApi(t *testing.T) *fakeApi {
 		}
 		writeRaw(w, http.StatusOK, answer)
 	})
+	mux.HandleFunc("GET /v1/volume-offerings", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.volumeOfferings) })
+	mux.HandleFunc("GET /v1/tenant/volumes", func(w http.ResponseWriter, r *http.Request) {
+		if answer, ok := nextAnswer(fake.listReads, r.URL.Path); ok {
+			writeRaw(w, http.StatusOK, answer)
+			return
+		}
+		writeJSON(w, http.StatusOK, fake.volumes)
+	})
+	snapshotList := func(w http.ResponseWriter, r *http.Request) {
+		answer, ok := nextAnswer(fake.listReads, r.URL.Path)
+		if !ok {
+			answer = "[]"
+		}
+		writeRaw(w, http.StatusOK, answer)
+	}
+	for path, body := range readFixtures {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			if fake.queries == nil {
+				fake.queries = map[string]string{}
+			}
+			fake.queries[r.URL.Path] = r.URL.RawQuery
+			writeRaw(w, http.StatusOK, body)
+		})
+	}
+	mux.HandleFunc("GET /v1/tenant/load-balancers", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.loadBalancers) })
+	mux.HandleFunc("GET /v1/tenant/load-balancers/{loadBalancerId}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("loadBalancerId")
+		if answer, ok := nextAnswer(fake.loadBalancerReads, id); ok {
+			if answer == gone {
+				writeJSON(w, http.StatusNotFound, map[string]any{"status": 404, "title": "Load balancer not found.", "code": "LOAD_BALANCER_NOT_FOUND"})
+				return
+			}
+			writeRaw(w, http.StatusOK, answer)
+			return
+		}
+		for _, lb := range fake.loadBalancers {
+			if lb["id"] == id {
+				writeJSON(w, http.StatusOK, lb)
+				return
+			}
+		}
+		writeJSON(w, http.StatusNotFound, map[string]any{"status": 404, "title": "Load balancer not found.", "code": "LOAD_BALANCER_NOT_FOUND"})
+	})
+	mux.HandleFunc("GET /v1/tenant/volumes/{volumeId}/snapshots", snapshotList)
+	mux.HandleFunc("GET /v1/tenant/vms/{vmId}/snapshots", snapshotList)
 	mux.HandleFunc("GET /v1/tenant/ssh-keys", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.sshKeys) })
 	mux.HandleFunc("GET /v1/tenant/vms", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, fake.vms) })
 	mux.HandleFunc("GET /v1/tenant/vms/{vmId}", func(w http.ResponseWriter, r *http.Request) {
@@ -303,6 +382,21 @@ func newFakeApi(t *testing.T) *fakeApi {
 	mux.HandleFunc("POST /v1/tenant/networks/{networkId}/firewall-rules", lost(write(http.StatusCreated, map[string]any{"ruleId": createdRuleId})))
 	mux.HandleFunc("DELETE /v1/tenant/networks/{networkId}/firewall-rules/{ruleId}", write(http.StatusNoContent, nil))
 	mux.HandleFunc("DELETE /v1/tenant/ssh-keys/{sshKeyId}", write(http.StatusNoContent, nil))
+	mux.HandleFunc("POST /v1/tenant/load-balancers", lost(write(http.StatusAccepted, map[string]any{"loadBalancerId": createdLoadBalancerId})))
+	mux.HandleFunc("PUT /v1/tenant/load-balancers/{loadBalancerId}", write(http.StatusNoContent, nil))
+	mux.HandleFunc("PATCH /v1/tenant/load-balancers/{loadBalancerId}", write(http.StatusNoContent, nil))
+	mux.HandleFunc("DELETE /v1/tenant/load-balancers/{loadBalancerId}", write(http.StatusAccepted, nil))
+	mux.HandleFunc("POST /v1/tenant/volumes", lost(write(http.StatusAccepted, map[string]any{"volumeId": createdVolumeId})))
+	mux.HandleFunc("POST /v1/tenant/volumes/{volumeId}/attach", write(http.StatusAccepted, nil))
+	mux.HandleFunc("POST /v1/tenant/volumes/{volumeId}/detach", write(http.StatusAccepted, nil))
+	mux.HandleFunc("DELETE /v1/tenant/volumes/{volumeId}", write(http.StatusAccepted, nil))
+	mux.HandleFunc("POST /v1/tenant/volumes/{volumeId}/snapshots", lost(write(http.StatusAccepted, map[string]any{"snapshotId": createdSnapshotId})))
+	mux.HandleFunc("DELETE /v1/tenant/volumes/{volumeId}/snapshots/{snapshotId}", write(http.StatusAccepted, nil))
+	mux.HandleFunc("POST /v1/tenant/volumes/{volumeId}/snapshots/{snapshotId}/restore",
+		lost(write(http.StatusAccepted, map[string]any{"newVolumeId": restoredVolumeId})))
+	mux.HandleFunc("POST /v1/tenant/vms/{vmId}/snapshots", lost(write(http.StatusAccepted, map[string]any{"snapshotId": createdSnapshotId})))
+	mux.HandleFunc("DELETE /v1/tenant/vms/{vmId}/snapshots/{snapshotId}", write(http.StatusAccepted, nil))
+	mux.HandleFunc("POST /v1/tenant/vms/{vmId}/snapshots/{snapshotId}/revert", write(http.StatusAccepted, nil))
 	// Like the control plane: a refusal is a JSON problem before the upgrade; a session ends with a normal close.
 	mux.HandleFunc("GET /v1/tenant/vms/{vmId}/ssh", func(w http.ResponseWriter, r *http.Request) {
 		fake.sshAuthorization = r.Header.Get("Authorization")

@@ -113,7 +113,7 @@ func newGet(deps *command.Deps) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			id, _, err := resolve(cmd.Context(), client, args[0])
+			id, _, err := Resolve(cmd.Context(), client, args[0])
 			if err != nil {
 				return err
 			}
@@ -286,7 +286,7 @@ func newRename(deps *command.Deps) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			id, name, err := resolve(cmd.Context(), client, args[0])
+			id, name, err := Resolve(cmd.Context(), client, args[0])
 			if err != nil {
 				return err
 			}
@@ -327,7 +327,7 @@ func newRequest(deps *command.Deps, r request) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			id, name, err := resolve(ctx, client, args[0])
+			id, name, err := Resolve(ctx, client, args[0])
 			if err != nil {
 				return err
 			}

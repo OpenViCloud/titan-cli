@@ -35,7 +35,8 @@ func New(deps *command.Deps) *cobra.Command {
 		Short: "Your virtual machines",
 	}
 	vm.AddCommand(newList(deps), newGet(deps), newCreate(deps), newAddSshKey(deps), newRename(deps), newStart(deps),
-		newStop(deps), newDelete(deps), newSsh(deps), newTunnel(deps))
+		newStop(deps), newDelete(deps), newSsh(deps), newTunnel(deps), newSnapshot(deps),
+		newCost(deps), newMetrics(deps), newKeyAdditions(deps))
 	return vm
 }
 
@@ -55,7 +56,7 @@ func newSsh(deps *command.Deps) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			id, name, err := resolve(cmd.Context(), client, args[0])
+			id, name, err := Resolve(cmd.Context(), client, args[0])
 			if err != nil {
 				return err
 			}
@@ -93,7 +94,8 @@ func quoteFor(goos string, path string) string {
 	return "'" + strings.ReplaceAll(escaped, "'", `'\''`) + "'"
 }
 
-func resolve(ctx context.Context, client *api.ClientWithResponses, nameOrId string) (string, string, error) {
+// Resolve finds the tenant's VM whose id or name is nameOrId, and returns its id and name.
+func Resolve(ctx context.Context, client *api.ClientWithResponses, nameOrId string) (string, string, error) {
 	response, err := client.TitanInfrastructureEndpointsVmListVmsEndpointWithResponse(ctx)
 	if err != nil {
 		return "", "", err
@@ -110,7 +112,7 @@ func resolve(ctx context.Context, client *api.ClientWithResponses, nameOrId stri
 			return *vm.Id, *vm.Name, nil
 		}
 	}
-	return "", "", fmt.Errorf("no VM named %q in your tenant: see your VMs on the portal", nameOrId)
+	return "", "", fmt.Errorf("no VM named %q in your tenant: see `openvicloud vm list`", nameOrId)
 }
 
 func newTunnel(deps *command.Deps) *cobra.Command {
