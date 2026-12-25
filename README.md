@@ -80,7 +80,8 @@ returns once the request is sent.
 Commands that print a result take `-o json`; commands that print no result (such as `vm delete`, `function delete`,
 `function secret delete` or `function key remove`) print a message on stderr instead. Names or ids are accepted
 wherever a VM, network, template, size, SSH key, volume, volume offering, snapshot, load balancer, function, function
-cluster or function hostname is chosen; an invoice is chosen by its id. Billing and wallet commands only read: pay an invoice and top up your wallet on the portal.
+cluster or function hostname is chosen; an invoice is chosen by its id. Billing and wallet commands only read: pay an
+invoice and top up your wallet on the portal.
 `vm create --user-data <file>` sends that file's exact content as cloud-init user data (at most 32768 bytes
 of UTF-8).
 By default a new network denies traffic coming in until a firewall rule allows it. To let SSH in over IPv6 from
