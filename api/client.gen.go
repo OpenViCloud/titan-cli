@@ -41,6 +41,19 @@ const (
 	FirewallRuleStatusUnknown  FirewallRuleStatus = "Unknown"
 )
 
+// Defines values for FunctionHostnameStatus.
+const (
+	FunctionHostnameStatusActive                FunctionHostnameStatus = "Active"
+	FunctionHostnameStatusCreating              FunctionHostnameStatus = "Creating"
+	FunctionHostnameStatusDeleted               FunctionHostnameStatus = "Deleted"
+	FunctionHostnameStatusDeleting              FunctionHostnameStatus = "Deleting"
+	FunctionHostnameStatusFailed                FunctionHostnameStatus = "Failed"
+	FunctionHostnameStatusNotFound              FunctionHostnameStatus = "NotFound"
+	FunctionHostnameStatusUnknown               FunctionHostnameStatus = "Unknown"
+	FunctionHostnameStatusWaitingForCertificate FunctionHostnameStatus = "WaitingForCertificate"
+	FunctionHostnameStatusWaitingForDns         FunctionHostnameStatus = "WaitingForDns"
+)
+
 // Defines values for FunctionStatus.
 const (
 	FunctionStatusActive    FunctionStatus = "Active"
@@ -163,6 +176,16 @@ type ActivityEventQueryResult struct {
 	Id           *string    `json:"id,omitempty"`
 	ResourceName *string    `json:"resourceName,omitempty"`
 	ResourceType *string    `json:"resourceType,omitempty"`
+}
+
+// AddFunctionHostnameBody defines model for AddFunctionHostnameBody.
+type AddFunctionHostnameBody struct {
+	Hostname string `json:"hostname"`
+}
+
+// AddFunctionHostnameCommandResult defines model for AddFunctionHostnameCommandResult.
+type AddFunctionHostnameCommandResult struct {
+	HostnameId *string `json:"hostnameId,omitempty"`
 }
 
 // AddFunctionSecretVersionBody defines model for AddFunctionSecretVersionBody.
@@ -390,6 +413,20 @@ type FunctionCostSummaryLine struct {
 	ResourceId *string      `json:"resourceId,omitempty"`
 	TotalCost  *json.Number `json:"totalCost,omitempty"`
 }
+
+// FunctionHostnameQueryResult defines model for FunctionHostnameQueryResult.
+type FunctionHostnameQueryResult struct {
+	CnameTarget          *string                 `json:"cnameTarget"`
+	CreatedAt            *time.Time              `json:"createdAt,omitempty"`
+	Hostname             *string                 `json:"hostname,omitempty"`
+	Id                   *string                 `json:"id,omitempty"`
+	RequestFailedAt      *time.Time              `json:"requestFailedAt"`
+	RequestFailureReason *string                 `json:"requestFailureReason"`
+	Status               *FunctionHostnameStatus `json:"status,omitempty"`
+}
+
+// FunctionHostnameStatus defines model for FunctionHostnameStatus.
+type FunctionHostnameStatus string
 
 // FunctionLogLineQueryResult defines model for FunctionLogLineQueryResult.
 type FunctionLogLineQueryResult struct {
@@ -948,6 +985,12 @@ type TitanInfrastructureEndpointsFunctionCreateFunctionEndpointParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams defines parameters for TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpoint.
+type TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams struct {
+	// IdempotencyKey One value per logical submission; a retry with the same value replays the first response.
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams defines parameters for TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint.
 type TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointParams struct {
 	// IdempotencyKey One value per logical submission; a retry with the same value replays the first response.
@@ -1058,6 +1101,9 @@ type TitanInfrastructureEndpointsFunctionCreateFunctionEndpointJSONRequestBody =
 
 // TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint for application/json ContentType.
 type TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody = DeployFunctionBody
+
+// TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpoint for application/json ContentType.
+type TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointJSONRequestBody = AddFunctionHostnameBody
 
 // TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody defines body for TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpoint for application/json ContentType.
 type TitanInfrastructureEndpointsFunctionSetFunctionKeyEndpointJSONRequestBody = SetFunctionKeyBody
@@ -1279,6 +1325,17 @@ type ClientInterface interface {
 	TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithBody(ctx context.Context, functionId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint(ctx context.Context, functionId string, body TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpoint request
+	TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithBody request with any body
+	TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithBody(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpoint(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, body TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpoint request
+	TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpoint(ctx context.Context, functionId string, hostnameId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpoint request
 	TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1856,6 +1913,54 @@ func (c *Client) TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithB
 
 func (c *Client) TitanInfrastructureEndpointsFunctionDeployFunctionEndpoint(ctx context.Context, functionId string, body TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequest(c.Server, functionId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpoint(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointRequest(c.Server, functionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithBody(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointRequestWithBody(c.Server, functionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpoint(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, body TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointRequest(c.Server, functionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpoint(ctx context.Context, functionId string, hostnameId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointRequest(c.Server, functionId, hostnameId)
 	if err != nil {
 		return nil, err
 	}
@@ -3662,6 +3767,141 @@ func NewTitanInfrastructureEndpointsFunctionDeployFunctionEndpointRequestWithBod
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpoint
+func NewTitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointRequest(server string, functionId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/hostnames", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointRequest calls the generic TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpoint builder with application/json body
+func NewTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointRequest(server string, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, body TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointRequestWithBody(server, functionId, params, "application/json", bodyReader)
+}
+
+// NewTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointRequestWithBody generates requests for TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpoint with any type of body
+func NewTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointRequestWithBody(server string, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/hostnames", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "Idempotency-Key", runtime.ParamLocationHeader, params.IdempotencyKey)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewTitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointRequest generates requests for TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpoint
+func NewTitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointRequest(server string, functionId string, hostnameId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "functionId", runtime.ParamLocationPath, functionId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "hostnameId", runtime.ParamLocationPath, hostnameId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/tenant/functions/%s/hostnames/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -6058,6 +6298,17 @@ type ClientWithResponsesInterface interface {
 
 	TitanInfrastructureEndpointsFunctionDeployFunctionEndpointWithResponse(ctx context.Context, functionId string, body TitanInfrastructureEndpointsFunctionDeployFunctionEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse, error)
 
+	// TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithBodyWithResponse request with any body
+	TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithBodyWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse, error)
+
+	TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, body TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse, error)
+
+	// TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointWithResponse request
+	TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointWithResponse(ctx context.Context, functionId string, hostnameId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse, error)
+
 	// TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse request
 	TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse, error)
 
@@ -6842,6 +7093,71 @@ func (r TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse) Stat
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]FunctionHostnameQueryResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *AddFunctionHostnameCommandResult
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -8322,6 +8638,41 @@ func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionDeployFunction
 	return ParseTitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse(rsp)
 }
 
+// TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpoint(ctx, functionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithBodyWithResponse request with arbitrary body returning *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithBodyWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithBody(ctx, functionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse(rsp)
+}
+
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithResponse(ctx context.Context, functionId string, params *TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointParams, body TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointJSONRequestBody, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpoint(ctx, functionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse(rsp)
+}
+
+// TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse
+func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointWithResponse(ctx context.Context, functionId string, hostnameId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse, error) {
+	rsp, err := c.TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpoint(ctx, functionId, hostnameId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse(rsp)
+}
+
 // TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse request returning *TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse
 func (c *ClientWithResponses) TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointWithResponse(ctx context.Context, functionId string, reqEditors ...RequestEditorFn) (*TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpointResponse, error) {
 	rsp, err := c.TitanInfrastructureEndpointsFunctionRemoveFunctionKeyEndpoint(ctx, functionId, reqEditors...)
@@ -9596,6 +9947,74 @@ func ParseTitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse(rsp
 	}
 
 	response := &TitanInfrastructureEndpointsFunctionDeployFunctionEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionListFunctionHostnamesEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []FunctionHostnameQueryResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionAddFunctionHostnameEndpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest AddFunctionHostnameCommandResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse parses an HTTP response from a TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointWithResponse call
+func ParseTitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse(rsp *http.Response) (*TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TitanInfrastructureEndpointsFunctionDeleteFunctionHostnameEndpointResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

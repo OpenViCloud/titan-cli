@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -22,6 +23,10 @@ const (
 	newVersionId = "7f000000-0000-4000-8000-0000000000e1"
 	oldVersionId = "7f000000-0000-4000-8000-0000000000e0"
 	helloUrl     = "https://hello.fn.example"
+
+	addedHostnameId     = "7f000000-0000-4000-8000-0000000000d1"
+	apiHostnameId       = "7f000000-0000-4000-8000-0000000000d2"
+	hostnameCnameTarget = "domains.ovc-run.com"
 )
 
 // recordedUpload is one multipart upload as the fake API parsed it.
@@ -53,6 +58,11 @@ type fakeFunctions struct {
 	secrets   []map[string]any
 	versions  []map[string]any
 	logs      []map[string]any
+	hostnames []map[string]any
+	// Adds of a hostname that answer 502 before one is taken.
+	lostHostnameAdds int
+	// Added hostnames carry no CNAME target, as on an API whose function domain is not set.
+	noCnameTarget bool
 	// GET /v1/tenant/functions/{id}: the answers in order, the last one repeated (nil answers 404); unset: the row of functions.
 	reads     map[string][]map[string]any
 	readCount map[string]int
@@ -157,6 +167,9 @@ func newFakeFunctions(t *testing.T) *fakeFunctions {
 	handle("POST /v1/tenant/function-secrets", 201, func(r *http.Request) any { return map[string]any{"version": 1} })
 	handle("POST /v1/tenant/function-secrets/{name}/versions", 201, func(r *http.Request) any { return map[string]any{"version": 4} })
 	handle("DELETE /v1/tenant/function-secrets/{name}", 204, nil)
+	handle("GET /v1/tenant/functions/{id}/hostnames", 200, func(r *http.Request) any { return fake.hostnames })
+	mux.HandleFunc("POST /v1/tenant/functions/{id}/hostnames", fake.addHostname)
+	handle("DELETE /v1/tenant/functions/{id}/hostnames/{hostnameId}", 202, nil)
 	mux.HandleFunc("POST /v1/tenant/functions/{id}/versions", fake.upload)
 	fake.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fake.requests = append(fake.requests, r.Method+" "+r.URL.Path)
@@ -174,6 +187,34 @@ func (f *fakeFunctions) record(r *http.Request) {
 	recorded := recordedWrite{Method: r.Method, Path: r.URL.Path, IdempotencyKey: r.Header.Get("Idempotency-Key")}
 	json.NewDecoder(r.Body).Decode(&recorded.Body)
 	f.writes = append(f.writes, recorded)
+}
+
+// addHostname stores the hostname as the API does, lower-case without a trailing dot, in Creating.
+func (f *fakeFunctions) addHostname(w http.ResponseWriter, r *http.Request) {
+	f.record(r)
+	if refused, ok := f.refusals["POST /v1/tenant/functions/{id}/hostnames"]; ok {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(refused.status)
+		w.Write([]byte(refused.body))
+		return
+	}
+	if f.lostHostnameAdds > 0 {
+		f.lostHostnameAdds--
+		w.WriteHeader(http.StatusBadGateway)
+		return
+	}
+	name, _ := f.lastWrite().Body["hostname"].(string)
+	row := hostnameRow(addedHostnameId, strings.TrimSuffix(strings.ToLower(name), "."), "Creating")
+	if f.noCnameTarget {
+		row["cnameTarget"] = nil
+	}
+	f.hostnames = append(f.hostnames, row)
+	writeJSON(w, http.StatusCreated, map[string]any{"hostnameId": addedHostnameId})
+}
+
+func hostnameRow(id string, hostname string, status string) map[string]any {
+	return map[string]any{"id": id, "hostname": hostname, "status": status, "cnameTarget": hostnameCnameTarget,
+		"requestFailureReason": nil, "requestFailedAt": nil, "createdAt": "2026-12-20T08:00:00Z"}
 }
 
 // upload reads the multipart body as a stream, as the control plane does, and keeps only a hash of the zip.

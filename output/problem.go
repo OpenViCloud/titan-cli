@@ -29,6 +29,10 @@ var knownCodes = map[string]string{
 	"FUNCTION_LOGS_UNAVAILABLE":        "the log store is not answering: try again in a few minutes",
 	"FUNCTION_INSTANCE_QUOTA_EXCEEDED": "the minimums of your tenant's functions together are at most 10 instances: lower the minimum of one of them, or deploy with fewer kept instances",
 	"FUNCTION_KEY_UNSUPPORTED":         "the runtime of this function's version does not check a URL key (Go does not): use a runtime that does, or leave the function without a key",
+	"INVALID_FUNCTION_HOSTNAME":        "the hostname was refused: give a DNS name such as api.example.com, in ASCII (a name with other letters in its xn-- form), not a wildcard, and not ovc-run.com, openvicloud.com or a name under them",
+	"FUNCTION_HOSTNAME_QUOTA_EXCEEDED": "your tenant has reached its limit of 5 hostnames over all its functions: delete one you no longer use with `openvicloud function hostname delete`",
+	"FUNCTION_HOSTNAME_TAKEN":          "that hostname is held by a function, of your tenant or another, until it is deleted: if it is on one of your functions, delete it there with `openvicloud function hostname delete`, otherwise choose another hostname",
+	"FUNCTION_HOSTNAME_NOT_FOUND":      "there is no such hostname on that function: see `openvicloud function hostname list`",
 }
 
 // Explain is the error a command returns for an API answer that was not a success.
