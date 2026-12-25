@@ -190,7 +190,7 @@ func TestFunctionHostname_EachHostnameErrorCode_ReachesTheCustomerAsItsOwnSenten
 	}{
 		{"POST /v1/tenant/functions/{id}/hostnames", 422, "INVALID_FUNCTION_HOSTNAME", "not a wildcard", []string{"add", "hello", "*.example.com"}},
 		{"POST /v1/tenant/functions/{id}/hostnames", 422, "FUNCTION_HOSTNAME_QUOTA_EXCEEDED", "5 hostnames", []string{"add", "hello", "api.example.com"}},
-		{"POST /v1/tenant/functions/{id}/hostnames", 409, "FUNCTION_HOSTNAME_TAKEN", "already on a function", []string{"add", "hello", "api.example.com"}},
+		{"POST /v1/tenant/functions/{id}/hostnames", 409, "FUNCTION_HOSTNAME_TAKEN", "until its delete is done", []string{"add", "hello", "api.example.com"}},
 		{"DELETE /v1/tenant/functions/{id}/hostnames/{hostnameId}", 404, "FUNCTION_HOSTNAME_NOT_FOUND", "no such hostname", []string{"delete", "hello", "api.example.com", "--yes"}},
 	} {
 		h := newFnHarness(t)

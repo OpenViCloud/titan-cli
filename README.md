@@ -75,10 +75,11 @@ only with `--schedule`, the seconds one run of the schedule may last, 15 to 300)
 `function key remove` wait by default, but only on a function that has run a version (a function with no running version stores the key at once
 and does not wait); `--no-wait` returns at once and `--timeout` sets how long to wait; `function delete` waits only
 with `--wait` (and `--timeout`). `function hostname add` does not wait: it prints the hostname's status and the name to
-point a CNAME record at, and `function hostname list` shows the status as it changes.
+point a CNAME record at, and `function hostname list` shows the status as it changes; `function hostname delete`
+returns once the request is sent.
 Commands that print a result take `-o json`; commands that print no result (such as `vm delete`, `function delete`,
 `function secret delete` or `function key remove`) print a message on stderr instead. Names or ids are accepted
-wherever a VM, network, template, size, SSH key, volume, volume offering, snapshot or load balancer is chosen; an
+wherever a VM, network, template, size, SSH key, volume, volume offering, snapshot, load balancer, function or function hostname is chosen; an
 invoice is chosen by its id. Billing and wallet commands only read: pay an invoice and top up your wallet on the portal.
 `vm create --user-data <file>` sends that file's exact content as cloud-init user data (at most 32768 bytes
 of UTF-8).
